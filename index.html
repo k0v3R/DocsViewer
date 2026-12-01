@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CepWebBrowser</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- Row 1: address bar -->
+    <div class="toolbar" id="address-row">
+      <input id="address" type="text" spellcheck="false"
+             placeholder="Paste a public document link…"
+             autocomplete="off">
+      <button id="btn-recents" type="button" title="Recent links"
+              aria-label="Recent links" aria-haspopup="listbox"
+              aria-expanded="false">&#9662;</button>
+      <button id="btn-go" type="button" title="Open (Enter)"
+              aria-label="Open">Go</button>
+    </div>
+
+    <!-- Recents dropdown -->
+    <div id="recents" class="dropdown hidden" role="listbox"
+         aria-label="Recent links"></div>
+
+    <!-- Row 2: navigation + zoom -->
+    <div class="toolbar" id="controls-row">
+      <button id="btn-back" type="button" title="Back" aria-label="Back">
+        <svg viewBox="0 0 16 16"><path d="M10.5 3 5.5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-forward" type="button" title="Forward" aria-label="Forward">
+        <svg viewBox="0 0 16 16"><path d="M5.5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-reload" type="button" title="Reload" aria-label="Reload">
+        <svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5V6h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <span class="spacer"></span>
+
+      <button id="btn-zoom-out" type="button" title="Zoom out (Ctrl−)" aria-label="Zoom out">
+        <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5 7h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btn-zoom-label" type="button" title="Reset zoom (Ctrl0)" class="zoom-label">100%</button>
+      <button id="btn-zoom-in" type="button" title="Zoom in (Ctrl=)" aria-label="Zoom in">
+        <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5 7h4M7 5v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+
+      <span class="spacer"></span>
+
+      <button id="btn-external" type="button" title="Open in default browser" aria-label="Open in default browser">
+        <svg viewBox="0 0 16 16"><path d="M10 3h3v3M13 3l-6.2 6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 10.3V12a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 12V6a1.5 1.5 0 0 1 1.5-1.5h1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <!-- Inline status line for notices (bad scheme, etc.) -->
+    <div id="notice" class="hidden"></div>
+
+    <!-- Viewer -->
+    <div id="viewport">
+      <div id="empty" class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M14 2v5h5M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+        <p><strong>Paste a public link above and press Enter</strong></p>
+        <p>Google&nbsp;Docs and Yandex&nbsp;Docs work best when the document is
+           shared as <em>&ldquo;anyone with the link&rdquo;</em>.</p>
+        <p class="dim">Google Docs <code>/edit</code> links are converted to the
+           embeddable <code>/preview</code> form automatically.</p>
+        <p class="dim">A blank page usually means the site refuses embedding
+           &mdash; use <em>Open in default browser</em> then.</p>
+      </div>
+      <div id="zoomer">
+        <iframe id="view" title="Document" tabindex="-1"></iframe>
+      </div>
+    </div>
+
+  </div>
+  <script src="js/CSInterface.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
