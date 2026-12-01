@@ -1,0 +1,27 @@
+# --- OS junk ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+*.lnk
+
+# --- Editors ---
+.vscode/
+.idea/
+*.swp
+
+# --- Build artifacts / signing ---
+dist/
+*.zxp
+cert/
+*.p12
+*.pfx
+*.cer
+*.crt
+*.key
+
+# --- Adobe signing tool binaries (place ZXPSignCMD-64.exe in tools/, do not commit) ---
+tools/ZXPSignCMD*.exe
+
+# --- Scratch ---
+.scratch/
