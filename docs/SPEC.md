@@ -1,6 +1,6 @@
 # Functional Specification — Docs Viewer
 
-Version: 0.1.1 · Status: implemented · Panel ID: `com.docsviewer.panel`
+Version: 0.2.0 · Status: implemented · Panel ID: `com.docsviewer.panel`
 
 ## 1. Purpose
 
@@ -19,17 +19,20 @@ panel is deliberately narrow: Google Docs only, read-only, no site sign-in.
 | R3 | Show the document's real title in place of the address bar while a document is open, with a **×** that closes it |
 | R4 | Start page listing recent documents by name (last 10, plus pins that never expire and always sort first) |
 | R5 | Zoom the rendered page between 25 % and 300 % |
+| R6 | **Reading view** for documents: the document's own text rendered with the panel's stylesheet — adjustable background theme, font size and font family, original formatting preserved ([ADR-0008](adr/ADR-0008-reader-mode.md)) |
 
 ### 2.2 Also included (per product decision)
 | # | Requirement |
 |---|---|
-| N1 | Bottom control bar: reload (left) · zoom (center) · open-in-browser (right) |
+| N1 | Bottom control bar (document open only): open-in-browser + reload (left) · zoom / font size (panel-centered) · reading view + appearance (right) |
 | N2 | Uniform surface palette: address input, toolbars and page share one host-matched background ([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)) |
 | N3 | Local debug install script + signed ZXP build script |
+| N4 | Reading appearance, **on by default for documents**: theme presets (Dark default / Light / Sepia), Serif/Sans font switch (default Serif), font size 10–32 px (default 14 px) — persisted |
 
 ### 2.3 Out of scope
 - Any host other than `docs.google.com` ([ADR-0006](adr/ADR-0006-google-docs-only-and-readonly.md) supersedes the earlier open-host policy)
 - **Editing documents from the panel** — impossible by construction (only `/preview` URLs are ever loaded)
+- Reading view for spreadsheets, presentations and drawings — only Google Docs documents can be re-rendered from their export ([ADR-0008](adr/ADR-0008-reader-mode.md))
 - Site login / account access inside the panel
 - Tabs, bookmarks, downloads, history search
 - Support for hosts other than Premiere Pro
@@ -76,15 +79,21 @@ construction.
   (the viewer pans the overflow); zoomed out, it reflows wider and shows more
   content — like desktop browser zoom in both directions.
 - The value persists across panel reopen / application restarts (localStorage).
+- Reading view replaces the zoom controls with **font-size** controls: the
+  reading view always presents the document at 100 % and restores the saved
+  zoom when the user leaves it (§3.8).
 
 ### 3.5 Start page, closing and resume
 - **Start page** (shown when no document is open): the list of recent
   documents — type-colored icon + file name (never a URL). Clicking a row
   opens the document. Below the list: a short hint (Google Docs only ·
   read-only · paste a link above).
-- The **bottom control bar** holds reload (left), the zoom group (center) and
-  **Open in browser** (right); there is no back/forward — previews are
-  single-page, and recall between documents is the start page's job.
+- The **bottom control bar** holds **Open in browser** and reload at the left
+  edge, the zoom / font-size group **anchored exactly at the panel's center
+  line** (not centered between the button clusters), and the **reading view**
+  toggle with **Aa** at the right. It appears **only while a document is
+  open** — the start page has no controls strip. There is no back/forward —
+  previews are single-page, and recall between documents is the start page's job.
 - **× / close** shows the start page: the frame goes to `about:blank` and
   `lastDoc` is cleared, making the start page the resume point.
 - On reopen the panel resumes the last opened document (by id, if still in the
@@ -110,8 +119,55 @@ construction.
   in dark and light Premiere themes. The document area itself is Google's own
   white page.
 - Two chrome elements are **fixed dark**, independent of the theme: the
-  address input (fill `#000000`, text `#d0d0d0`) and all separators
+  address input (fill `#000000`, text `#d0d0d0`, outline `#303030`,
+  `#4b4b4b` on hover, 2 px accent ring on focus) and all separators
   (`--border: #0e0e0e`) — the designed 0.1.0 values.
+
+### 3.8 Reading view (documents only)
+
+- The **reading view** renders the document's text with the panel's own
+  stylesheet instead of Google's preview ([ADR-0008](adr/ADR-0008-reader-mode.md)).
+  It is the **default way documents open** — opening a Google Docs
+  **document** goes straight into the reading view; the **book button** on the
+  right of the bottom bar toggles it off (Google preview) and back on. The
+  choice is remembered and applied to documents opened later. The button is
+  disabled for spreadsheets, presentations and drawings.
+- Content comes from **one unauthenticated GET of the HTML export**
+  (`…/export?format=html`; ≤ 3 redirects, 4 MB cap, 15 s timeout). It is
+  re-rendered in a sandboxed same-origin frame (`sandbox="allow-same-origin"`,
+  deliberately without scripts) carrying `disable-nodejs`: the original
+  document is never modified and the remote content cannot execute code.
+  Links inside the reading view open in the default browser.
+- **Formatting is preserved** (bold, italic, strikethrough, headings, lists,
+  tables, images); the export's own page geometry is **ignored**: its page
+  margins and its fixed page width (`max-width` on the body class) are
+  overridden — the text always spans the panel with the panel's **7 % side
+  and 5 % top/bottom margins**; **line spacing is 1.25** and the **gap
+  between paragraphs 1.5 em** (the export's own paragraph spacing is
+  overridden). **Google Docs comments are removed** — neither the superscript
+  `[a]` markers nor the comment blocks at the end of the export are shown.
+  The reader scrollbar is styled like Premiere's (thin, **square**, flat, no
+  arrow buttons); the panel changes only:
+  - **theme** — Dark (default), Light, Sepia; Dark and Sepia also recolor the
+    text to the theme's foreground, while **Light keeps the document's
+    original colors** (only the typography and page background change);
+  - **font family** — Serif (Georgia, default) or Sans (system UI);
+  - **font size** — 10–32 px in 1 px steps, default 14 px, with
+    `−` / `label` / `+` in the bottom bar and `Ctrl` `=` / `−` / `0`.
+- **Aa** opens the appearance popover (theme swatches, font switch); the
+  settings persist under `docsviewer.appearance` and apply to every document.
+  The popover closes on **any click outside it** — on the panel chrome, in the
+  document area (the reader frame reports clicks back to the panel) — and on
+  Escape.
+  An older saved **Panel** preset value migrates to Dark.
+- The reading view always shows at 100 % zoom; leaving it restores the
+  preview zoom.
+- **Reload** re-fetches the export — the view is a snapshot of the moment it
+  was opened.
+- If the export is unavailable (owner disallows downloads, offline, malformed,
+  larger than 4 MB) the panel shows a notice and falls back to the Google
+  preview. Outside Adobe Premiere (no embedded Node) a built-in demo document
+  is rendered so the interface can be exercised in the dev browser.
 
 ## 4. Error & edge behavior
 
@@ -123,7 +179,9 @@ construction.
 | Document requires login | Google shows its sign-in redirect, which refuses to render (expected; out of scope) |
 | Title fetch fails / times out | The entry keeps showing `Untitled document`; a fresh open retries |
 | Empty address bar on Go | No-op |
-| localStorage unavailable | Panel works; recents/zoom persistence silently disabled |
+| Reading view requested for a non-document | Button disabled, explanatory tooltip |
+| Export unavailable (forbidden, offline, malformed, > 4 MB) | Notice *Reader view is unavailable…*, the Google preview loads instead |
+| localStorage unavailable | Panel works; recents/zoom/appearance persistence silently disabled |
 | Panel too narrow | Toolbar icons stay; address input shrinks; toolbar wraps to two rows |
 
 ## 5. Target environment
@@ -138,10 +196,12 @@ construction.
 
 ## 6. Privacy
 
-The panel itself performs exactly one network operation per opened document:
-an unauthenticated GET of that document's `/preview` page (via the embedded
-Node runtime) to read its title. No cookies are attached and no credentials
-are involved — link-shared public documents only. Rendering the document is a
-normal browser request to Google (subject to Google's own tracking, as in any
-browser). State (documents, pins, zoom) stays in the extension's local CEP
-profile and never leaves the machine.
+The panel itself performs at most two network operations per opened document:
+an unauthenticated GET of its `/preview` page (via the embedded Node runtime)
+to read its title, and — only when the reading view is enabled — one GET of
+its HTML export (`…/export?format=html`), which is rendered locally inside the
+panel's sandboxed frame. No cookies are attached and no credentials are
+involved — link-shared public documents only. Rendering the document in the
+preview is a normal browser request to Google (subject to Google's own
+tracking, as in any browser). State (documents, pins, zoom, appearance) stays
+in the extension's local CEP profile and never leaves the machine.

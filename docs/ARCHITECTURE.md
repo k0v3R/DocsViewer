@@ -71,13 +71,20 @@ the viewer:
 #app (column flex)
 ├── #address-row (row 1, home mode)   address input · Go
 ├── #doc-bar     (row 1, doc mode)    type icon · document title · × (close)
-├── #notice                           inline status line (rejected links)
+├── #notice                           inline status line (rejected links, reader state)
 ├── #viewport (scroll container)
 │   ├── #home    (start page)         #doc-list rows (icon · name · pin) · hint
 │   └── #zoomer  ← transform: scale(--zoom), box = 100% * --zoom-fit
-│       └── <iframe disable-nodejs>
-└── #controls-row (bottom bar)        reload · zoom−/label/zoom+ · open-in-browser
+│       └── <iframe disable-nodejs>   Google preview — or (reader) about:srcdoc
+├── #controls-row (bottom bar, doc mode only)
+│     open-in-browser · reload — [zoom−/label/zoom+ | font−/label/font+] — book(reader) · Aa
+└── #appearance-pop (reader only)     theme swatches · Serif/Sans
 ```
+
+The center group swaps by mode: **zoom** in the Google preview, **font size**
+in the reading view (`#zoom-group` / `#font-group`). It is absolutely
+positioned at the panel's midline (`left:50%; translateX(-50%)`) — strictly
+centered in the panel, independent of the button clusters at the edges.
 
 Theming: CSS custom properties (`--bg`, `--fg`, `--accent`, …) re-skinned by
 `js/main.js` from `CSInterface.getHostEnvironment().appSkinInfo` — **uniform
@@ -95,6 +102,7 @@ Single vanilla ES2017 module, no dependencies. Areas:
 | Session stack | `historyStack`/`histPos` — kept internally so reload and open-in-browser always reference the document on screen |
 | Title fetch | `fetchDocTitle()` — `cep_node.require('https')` GET of the preview page, `<title>` extraction (256 KB cap, 8 s timeout, ≤ 3 redirects), entity decoding, `- Google …` suffix strip |
 | Zoom | `setZoom(z)` writes the `--zoom`/`--zoom-fit` CSS vars; range 25–300 %, persisted |
+| Reading view | `enterReader()/clearReaderState()/setReader()` — export GET, sanitize, `srcdoc` sandbox, appearance vars, per-element font scaling (§5) |
 | Fallback | `cep.util.openURLInDefaultBrowser(url)` |
 | Theming | `applyHostTheme()` via CSInterface — uniform surfaces, live on `ThemeColorChanged` |
 
@@ -118,6 +126,10 @@ is what makes the doc bar, zoom and the start page possible at all. Consequences
 3. **View-only by construction.** Only canonical `/preview` URLs are ever
    assigned to the frame — there is no code path that could open an editable
    document (ADR-0006 prime rule).
+4. **Exception — the reading view (§5).** Instead of framing Google, the
+   reading view renders the document's export as a **same-origin `srcdoc`**
+   with scripts disabled, which is what makes restyling possible at all
+   (ADR-0008).
 
 ## 4. The zoom model
 
@@ -142,7 +154,53 @@ Zoomed **out**, the box is counter-widened so the document reflows wider and
 shows more content, like desktop browser zoom. The `overflow: auto` viewport
 pans the overflow.
 
-## 5. Data & persistence
+## 5. Reading view pipeline
+
+Google's `/preview` is cross-origin, so a real CSS override is impossible;
+reading view instead re-renders the document's **HTML export**
+([ADR-0008](adr/ADR-0008-reader-mode.md)):
+
+```
+enterReader()
+  └─ httpsGetText('…/export?format=html')      cep_node, ≤3 redirects, 4 MB, 15 s
+       └─ sanitizeExport()                     keep <body> + <style>, strip scripts/handlers
+            └─ buildReaderDocument()           export CSS + READER_CSS, theme vars inline
+                 └─ view.srcdoc                sandbox="allow-same-origin", disable-nodejs
+                      └─ onReaderFrameLoad()   --rd-bg/--rd-fg, rd-serif, font scale, links
+```
+
+- **Sandbox**: `allow-same-origin` without `allow-scripts` — the parent can
+  style the reader document, but the exported content's scripts never run;
+  sanitizing `<script>`, `<link>`, `<meta>`, `on*` attributes and
+  `javascript:` URLs is defence in depth. Links are intercepted and open in
+  the default browser.
+- **Formatting**: the export's class CSS is kept (bold/italic/strikethrough
+  are class rules); `READER_CSS` overrides only `color`, `font-family`, the
+  page background (`!important`) and the content inset — the export's own
+  page margins and its fixed page width (`max-width` on the body class,
+  ~451 pt) are overridden, and the body gets **7 % side / 5 % top-bottom
+  padding**, driven by CSS vars on the reader's `<html>`. Typography is
+  normalized too: **`line-height: 1.25 !important`** on every element and a
+  **1.5 em gap between top-level blocks** (the export's own paragraph
+  padding is zeroed; horizontal list indents stay). Colors: `--rd-fg` is
+  forced onto every element only when the reader's `<html>` carries
+  **`rd-recolor`** (Dark/Sepia); the **Light** theme leaves the document's
+  own text colors alone. **Comments are stripped**
+  by the sanitizer (`#cmnt` superscript markers + the comment blocks at the
+  end of the export). The reader's scrollbar is themed like Premiere's
+  (`::-webkit-scrollbar`, 10 px, flat **square** thumb, no buttons).
+- **Font size**: `applyFontScale()` captures each element's computed
+  size/line-height once (WeakMap) and re-applies `base × k` inline for the
+  10–32 px range (default 14 px = anchor of `k = 1`).
+- **Defaults**: documents open **in the reading view** (Dark preset, Serif,
+  14 px); an explicit off-toggle is what persists a document in the preview.
+- **State**: `readerActive`, `readerRequestSeq` (stale-fetch guard),
+  `readerPrevZoom` (preview zoom restored on exit); appearance persisted as
+  `docsviewer.appearance`.
+- **Fallback**: without `cep_node` a demo document renders (dev browser); a
+  failed export inside CEP falls back to the preview with a notice.
+
+## 6. Data & persistence
 
 All state is in the extension's CEP localStorage profile (per-user, on disk):
 
@@ -151,14 +209,16 @@ All state is in the extension's CEP localStorage profile (per-user, on disk):
 | `docsviewer.docs` | JSON array of document entries `{id, type, title, url, pinned, openedAt}`; pinned first, most-recent rest, unpinned capped at 10 |
 | `docsviewer.lastDoc` | id of the document to resume on panel open (cleared by ×/Home) |
 | `docsviewer.zoom` | last zoom factor |
+| `docsviewer.appearance` | reading view settings `{ reader, theme, fontSize, serif }`, defaults `{ true, dark, 14, serif }` |
 
 (The pre-0.1.1 `recents`/`lastUrl` keys are removed on startup.)
 
-Network activity: rendering a document is its normal browser request to
-Google; the panel itself performs exactly one extra request per opened
-document — the unauthenticated title fetch (§2.4). No cookies, no credentials.
+Network activity: rendering a document in the preview is its normal browser
+request to Google; the panel itself performs one or two extra requests per
+opened document — the unauthenticated title fetch (§2.4) and, only with the
+reading view enabled, one HTML-export fetch (§5). No cookies, no credentials.
 
-## 6. Distribution model
+## 7. Distribution model
 
 Two paths ([ADR-0004](adr/ADR-0004-distribution-debug-and-zxp.md)), following
 the EffectsFinder project's layout:
@@ -175,7 +235,7 @@ the EffectsFinder project's layout:
 Both installs contain identical extension code; the ZXP route additionally
 requires a certificate (self-signed is fine for personal use).
 
-## 7. Compatibility notes
+## 8. Compatibility notes
 
 - JS is written for **Chromium 76** (CEP 10, the oldest supported host): ES2017
   syntax, no optional chaining (`?.`), no nullish coalescing (`??`), no

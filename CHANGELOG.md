@@ -4,6 +4,48 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-01
+
+Adds a **reading view** for Google Docs documents with our own stylesheet over
+the exported document ([ADR-0008](docs/adr/ADR-0008-reader-mode.md)) — the
+original document is never modified.
+
+### Added
+- **Reading view** (documents only — and **the default way documents open**):
+  the document's HTML export — readable without auth for link-shared docs — is
+  fetched once through the embedded Node runtime and re-rendered in a
+  sandboxed same-origin frame with the panel's own CSS. Original formatting
+  (bold, italic, strikethrough, headings, lists, tables, images) is preserved;
+  only colors, font size and the font family change; the export's page
+  geometry and paragraph spacing are ignored — the text spans the panel with
+  **7 % side / 5 % top-bottom margins** (the export's ~451 pt page-width cap
+  is overridden), **line spacing 1.25** and a **1.5 em paragraph gap**;
+  **Google Docs comments are stripped** (the `[a]` markers and the comment
+  blocks at the end of the export); scrollbars are square like Premiere's
+- Appearance defaults: **Dark** theme, **Serif** font, **14 px**; presets
+  Dark / Light / Sepia and the Serif / Sans switch persist across sessions
+  (`docsviewer.appearance`)
+- The book toggle sits at the right of the bottom bar; in reading view the
+  zoom controls are replaced by **font-size** controls (10–32 px,
+  `Ctrl` `=` / `−` / `0`), and the preview's zoom is restored on exit
+- Appearance popover (**Aa**): theme swatches and the Serif / Sans switch;
+  **Light** keeps the document's original text colors (Dark/Sepia recolor);
+  the popover closes on any click outside it, **including in the document**
+- Reader links open in the default browser; a document whose export is
+  forbidden or unavailable falls back to the Google preview with a notice
+
+### Changed
+- The Node GET logic moved into a shared `httpsGetText()` helper (redirects,
+  byte cap, timeout) used by both title fetching and the export fetch
+- Bottom bar reordered: **Open in browser** and reload at the left edge; the
+  zoom / font-size group is anchored exactly at the panel's center line
+- Versions: manifest bundle/extension and the ZXP build script are 0.2.0
+
+### Security
+- Reader content runs with `sandbox="allow-same-origin"` (no scripts) and
+  `disable-nodejs`; scripts, event handlers and `javascript:` URLs are stripped
+  as defence in depth — the remote document can never execute code in the panel
+
 ## [0.1.1] — 2026-12-01
 
 The panel becomes a focused, read-only Google Docs reader

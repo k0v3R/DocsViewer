@@ -6,8 +6,10 @@
   (read-only) form — the panel never opens an editable URL (ADR-0006).
   Document titles are resolved through Premiere's embedded Node runtime
   (cep_node) and are unavailable outside CEP; the dev-browser fallback is
-  "Untitled document". JS baseline is Chromium 76 (CEP 10): no optional
-  chaining, no nullish coalescing.
+  "Untitled document". Reading view re-renders the document's HTML export with
+  the panel's own stylesheet in a sandboxed same-origin frame (ADR-0008).
+  JS baseline is Chromium 76 (CEP 10): no optional chaining, no nullish
+  coalescing.
 */
 (function () {
   'use strict';
@@ -25,6 +27,22 @@
   var ZOOM_MAX = 3;            // 300 %
   var ZOOM_STEP = 0.25;        // exact in binary, no float drift
   var ZOOM_DEFAULT = 1;        // 100 %
+
+  // Reader mode (ADR-0008): the exported document is re-rendered with our own
+  // stylesheet; only colors, font size and font family change.
+  var FONT_MIN = 10;           // reader font size range, px
+  var FONT_MAX = 32;
+  var FONT_DEFAULT = 14;       // default reading size = scale anchor 1.0
+  var EXPORT_MAX_BYTES = 4 * 1024 * 1024;
+  var EXPORT_TIMEOUT_MS = 15000;
+  var READER_THEMES = {
+    light: { bg: '#ffffff', fg: '#202124',
+             thumb: 'rgba(0,0,0,0.22)', thumbHover: 'rgba(0,0,0,0.34)' },
+    sepia: { bg: '#f6efdd', fg: '#5b4636',
+             thumb: 'rgba(91,70,54,0.30)', thumbHover: 'rgba(91,70,54,0.45)' },
+    dark:  { bg: '#1d1d1d', fg: '#d0d0d0',
+             thumb: 'rgba(255,255,255,0.22)', thumbHover: 'rgba(255,255,255,0.34)' }
+  };
 
   var GOOGLE_HOST = 'docs.google.com';
   // /<type>/d/<id> with any suffix (edit/view/preview/copy/none/mobilebasic...)
@@ -51,6 +69,16 @@
   var btnZoomIn = document.getElementById('btn-zoom-in');
   var btnExternal = document.getElementById('btn-external');
   var notice = document.getElementById('notice');
+  var controlsRow = document.getElementById('controls-row');
+  var appEl = document.getElementById('app');
+  var zoomGroup = document.getElementById('zoom-group');
+  var fontGroup = document.getElementById('font-group');
+  var btnFontOut = document.getElementById('btn-font-out');
+  var btnFontLabel = document.getElementById('btn-font-label');
+  var btnFontIn = document.getElementById('btn-font-in');
+  var btnReader = document.getElementById('btn-reader');
+  var btnAppearance = document.getElementById('btn-appearance');
+  var appearancePop = document.getElementById('appearance-pop');
   var viewport = document.getElementById('viewport');
   var homePanel = document.getElementById('home');
   var docList = document.getElementById('doc-list');
@@ -64,6 +92,12 @@
   var currentEntry = null; // snapshot of historyStack[histPos] when a doc is shown
   var noticeTimer = null;
   var zoom = ZOOM_DEFAULT;
+
+  var appearance = normalizeAppearance(recall('appearance', null));
+  var readerActive = false;     // reading view is on for the current document
+  var readerRequestSeq = 0;     // invalidates stale export fetches
+  var readerPrevZoom = ZOOM_DEFAULT; // preview zoom, restored when leaving reader
+  var readerBaseSizes = null;   // element -> { size, line } captured once per render
 
   // ---------------------------------------------------------- localStorage (optional)
 
@@ -87,8 +121,9 @@
 
   // ------------------------------------------------------------------- notices
 
-  function showNotice(message, sticky) {
+  function showNotice(message, sticky, info) {
     notice.textContent = message;
+    notice.classList.toggle('notice-info', !!info);
     notice.classList.remove('hidden');
     if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
     if (!sticky) {
@@ -218,6 +253,8 @@
     docBar.classList.remove('hidden');
     homePanel.classList.add('hidden');
     zoomer.classList.remove('hidden');
+    controlsRow.classList.remove('hidden'); // controls belong to an open document
+    updateReaderUi();
   }
 
   function showHome() {
@@ -225,6 +262,8 @@
     docBar.classList.add('hidden');
     homePanel.classList.remove('hidden');
     zoomer.classList.add('hidden');
+    controlsRow.classList.add('hidden');
+    updateReaderUi();
     renderHome();
   }
 
@@ -234,6 +273,9 @@
     anything cross-origin means a document is on screen (ADR-0002).
   */
   function syncViewMode() {
+    // The reader document is about:srcdoc, which the blank check below would
+    // read as "home" — while the reader is active the viewer is always shown.
+    if (readerActive) { showViewer(); return; }
     var blank = true;
     try {
       var doc = view.contentDocument;
@@ -290,10 +332,16 @@
 
     currentEntry = entry;
     setDocBar(entry);
-    view.src = entry.url;
     showViewer();
     hideNotice();
     store('lastDoc', entry.id);
+    if (appearance.reader && entry.type === 'document') {
+      enterReader(entry);
+    } else {
+      clearReaderState();
+      loadEntryUrl(entry);
+    }
+    updateReaderUi();
     fetchDocTitle(entry.id, entry.url);
   }
 
@@ -314,7 +362,12 @@
   }
 
   function reload() {
-    if (histPos >= 0 && historyStack[histPos]) { view.src = historyStack[histPos].url; }
+    if (histPos < 0 || !historyStack[histPos]) { return; }
+    if (readerActive && currentEntry) {
+      enterReader(currentEntry);         // re-fetch the export
+    } else {
+      view.src = historyStack[histPos].url;
+    }
   }
 
   function homeVisible() {
@@ -331,6 +384,9 @@
     currentEntry = null;
     input.value = '';
     store('lastDoc', null);
+    clearReaderState();
+    view.removeAttribute('sandbox');
+    view.removeAttribute('srcdoc');
     view.src = 'about:blank';
     showHome();
     hideNotice();
@@ -389,65 +445,455 @@
     renderHome();
   }
 
-  /* One plain GET of the /preview page per opened document. Titles still
-     showing the fallback OR a previously mis-decoded (mojibake) name are
-     re-fetched. No cookies are sent, no login is involved (ADR-0006). */
-  function fetchDocTitle(id, url, redirectsLeft) {
-    var https = nodeRequire('https');
-    if (!https) { return; }
-    var known = findDoc(id);
-    if (known && known.title !== TITLE_FALLBACK && !looksMojibake(known.title)) { return; }
-
-    var bufferMod = nodeRequire('buffer');
-    if (!bufferMod || !bufferMod.Buffer) { return; }
-
-    var finished = false;
-    var chunks = [];
-    var received = 0;
-    function finish() {
-      if (finished) { return; }
-      finished = true;
-      try { request.destroy(); } catch (e) { /* already gone */ }
-      if (chunks.length) {
-        applyTitle(id, extractTitle(bufferMod.Buffer.concat(chunks).toString('utf8')));
-      }
-    }
-
-    var request;
+  /* One plain GET per document (no cookies, no login — ADR-0006): the
+     /preview page for the title, or the HTML export for reader mode.
+     Redirects are followed up to `redirectsLeft`, the body is capped and the
+     request aborts after `timeoutMs`. cb(err, text) — text is null on error. */
+  function httpsGetText(url, options, redirectsLeft, cb) {
     try {
+      var https = nodeRequire('https');
+      if (!https) { cb(new Error('node unavailable'), null); return; }
+      var bufferMod = nodeRequire('buffer');
+      if (!bufferMod || !bufferMod.Buffer) { cb(new Error('buffer unavailable'), null); return; }
+
+      var finished = false;
+      var chunks = [];
+      var received = 0;
+      var request;
+      var timer = setTimeout(function () {
+        if (finished) { return; }
+        finished = true;
+        try { request.destroy(); } catch (e) { /* gone */ }
+        cb(new Error('timeout'), null);
+      }, options.timeoutMs);
+
+      function stop(err, text) {
+        if (finished) { return; }
+        finished = true;
+        clearTimeout(timer);
+        try { request.destroy(); } catch (e) { /* gone */ }
+        cb(err, text);
+      }
+
       request = https.get(url, function (res) {
         if (finished) { return; }
         var status = res.statusCode || 0;
         var location = res.headers && res.headers.location;
-        if (status >= 300 && status < 400 && location && (redirectsLeft || TITLE_REDIRECTS_MAX) > 0) {
-          finished = true;
-          res.resume();
-          try { request.destroy(); } catch (e) { /* gone */ }
+        if (status >= 300 && status < 400 && location && redirectsLeft > 0) {
           var modUrl = nodeRequire('url');
           var next = location;
           if (modUrl && modUrl.resolve) { next = modUrl.resolve(url, location); }
-          fetchDocTitle(id, next, (redirectsLeft || TITLE_REDIRECTS_MAX) - 1);
+          finished = true;
+          clearTimeout(timer);
+          res.resume();
+          try { request.destroy(); } catch (e) { /* gone */ }
+          httpsGetText(next, options, redirectsLeft - 1, cb);
           return;
         }
-        if (status !== 200) { finished = true; res.resume(); return; }
+        if (status !== 200) { res.resume(); stop(new Error('status ' + status), null); return; }
         res.on('data', function (chunk) {
           if (finished) { return; }
           chunks.push(chunk);
           received += chunk.length;
-          var head = bufferMod.Buffer.concat(chunks).toString('utf8');
-          if (/<\/title>/i.test(head) || received > TITLE_MAX_BYTES) {
-            finish();
-            res.destroy();
+          // Avoid re-concatenating large bodies unless a limit/stop is hit.
+          if (received > options.maxBytes || options.stopPattern) {
+            var text = bufferMod.Buffer.concat(chunks).toString('utf8');
+            if (received > options.maxBytes || options.stopPattern.test(text)) {
+              res.destroy();
+              stop(null, text);
+            }
           }
         });
-        res.on('end', finish);
-        res.on('error', function () { finished = true; });
+        res.on('end', function () {
+          stop(null, bufferMod.Buffer.concat(chunks).toString('utf8'));
+        });
+        res.on('error', function () { stop(new Error('response error'), null); });
       });
-      request.on('error', function () { finished = true; });
-      setTimeout(function () {
-        if (!finished) { finished = true; try { request.destroy(); } catch (e) { /* gone */ } }
-      }, TITLE_TIMEOUT_MS);
-    } catch (e) { /* Node runtime unavailable or broken */ }
+      request.on('error', function () { stop(new Error('request error'), null); });
+    } catch (e) { cb(e, null); }
+  }
+
+  /* Titles still showing the fallback OR a previously mis-decoded (mojibake)
+     name are re-fetched from the /preview page. */
+  function fetchDocTitle(id, url) {
+    var known = findDoc(id);
+    if (known && known.title !== TITLE_FALLBACK && !looksMojibake(known.title)) { return; }
+    httpsGetText(url, {
+      maxBytes: TITLE_MAX_BYTES,
+      timeoutMs: TITLE_TIMEOUT_MS,
+      stopPattern: /<\/title>/i
+    }, TITLE_REDIRECTS_MAX, function (err, text) {
+      if (err || !text) { return; }
+      applyTitle(id, extractTitle(text));
+    });
+  }
+
+  // ------------------------------------------------------------ reader mode
+
+  /*
+    Reading view (ADR-0008). The Google preview is a cross-origin frame, so its
+    CSS cannot be overridden. Instead the document's HTML export — readable
+    without auth for link-shared docs — is re-rendered in a sandboxed
+    same-origin frame with OUR stylesheet: background, font size and font
+    family are ours, the original formatting (bold/italic/strikethrough,
+    headings, lists, tables, images) is kept intact.
+  */
+
+  var READER_CSS = [
+    /* The export's own page metrics are ignored (!important beats both its
+       element/class rules and any body attributes): its body class carries
+       padding 72pt AND max-width 451.4pt (the Google page width) — the width
+       cap is why the right margin used to stop changing on wide panels.
+       7 % sides, 5 % top/bottom (vertical % resolve against width). */
+    'html, body { background: var(--rd-bg, #1d1d1d) !important;',
+    '  margin: 0 !important; padding: 0 !important;',
+    '  max-width: none !important; width: auto !important; }',
+    'body { padding: 5% 7% !important; overflow-wrap: break-word; }',
+    /* Typography: line spacing 1.25 everywhere; the document's own paragraph
+       spacing (padding/margins) is replaced by a 1.5-em gap between
+       top-level blocks — horizontal padding (list indents) is kept.
+       Text COLOR is overridden only on the dark/sepia presets (rd-recolor):
+       the Light theme keeps the document's original colors. */
+    'body, body * { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif !important;',
+    '  line-height: 1.25 !important; }',
+    'body { color: var(--rd-fg, #d0d0d0) !important; }',
+    'html.rd-recolor body, html.rd-recolor body * { color: var(--rd-fg, #d0d0d0) !important; }',
+    'body > * { margin-top: 1.5em !important; margin-bottom: 0 !important;',
+    '  padding-top: 0 !important; padding-bottom: 0 !important; }',
+    'body > *:first-child { margin-top: 0 !important; }',
+    'html.rd-serif body, html.rd-serif body * {',
+    '  font-family: Georgia, "Times New Roman", serif !important; }',
+    'a { text-decoration: underline; }',
+    'img { max-width: 100%; height: auto; }',
+    'table { border-collapse: collapse; max-width: 100%; }',
+    'pre { white-space: pre-wrap; }',
+    'iframe, object, embed, form, input, button, textarea, select { display: none; }',
+    /* Premiere-style scrollbar: thin, SQUARE thumb filling the full width,
+       no arrow buttons, theme-aware colors. */
+    '::-webkit-scrollbar { width: 10px; height: 10px; }',
+    '::-webkit-scrollbar-track { background: transparent; }',
+    '::-webkit-scrollbar-thumb { background: var(--rd-thumb, rgba(255,255,255,0.22));',
+    '  border-radius: 0; }',
+    '::-webkit-scrollbar-thumb:hover { background-color: var(--rd-thumb-hover, rgba(255,255,255,0.34)); }',
+    '::-webkit-scrollbar-corner { background: transparent; }'
+  ].join('\n');
+
+  /* Dev-browser stand-in (no cep_node ⇒ no export fetch): shows the reader UI
+     and the formatting rules without Premiere; never used inside CEP. */
+  var DEMO_DOC_HTML = [
+    '<html><head><title>Reader preview</title>',
+    '<style>.c0{font-weight:700}.c1{font-style:italic}.c2{text-decoration:line-through}',
+    '.c3{font-size:9pt}.c4{font-size:14pt;font-weight:700}</style></head><body>',
+    '<p class="c4">Reader mode demo</p>',
+    '<p>This placeholder is shown outside Adobe Premiere — the embedded Node',
+    ' runtime that fetches the real export is absent here. <span class="c0">Bold</span>,',
+    ' <span class="c1">italic</span>, <span class="c2">strikethrough</span> and',
+    ' <span class="c3">smaller text</span> must survive; only colors, font size',
+    ' and the font family change.</p>',
+    '<p>The Google preview is untouched — the panel renders its own copy of the',
+    ' document (ADR-0008).</p>',
+    '<table><tbody><tr><td><span class="c0">Cell A</span></td><td>Cell B</td></tr>',
+    '<tr><td>Cell C</td><td><span class="c1">Cell D</span></td></tr></tbody></table>',
+    '<p><a href="https://docs.google.com/">Links open in the default browser.</a></p>',
+    '</body></html>'
+  ].join('\n');
+
+  function normalizeAppearance(raw) {
+    var a = (raw && typeof raw === 'object') ? raw : {};
+    var fontSize = Math.round(Number(a.fontSize));
+    if (!isFinite(fontSize)) { fontSize = FONT_DEFAULT; }
+    var theme = a.theme;
+    // The old "panel" preset is gone; anything unknown (including it) → Dark.
+    if (!READER_THEMES[theme]) { theme = 'dark'; }
+    return {
+      // Reading view is the default for documents; only an explicit
+      // user toggle-off turns it off.
+      reader: a.reader !== false,
+      theme: theme,
+      fontSize: Math.min(FONT_MAX, Math.max(FONT_MIN, fontSize)),
+      serif: a.serif !== false
+    };
+  }
+
+  function exportUrl(entry) {
+    var url = 'https://docs.google.com/document/d/' + entry.id + '/export?format=html';
+    var m = /[?&]resourcekey=([^&]+)/.exec(entry.url || '');
+    if (m) { url += '&resourcekey=' + m[1]; }
+    return url;
+  }
+
+  /* Keep the export's <body> (with its class list) and its <style> blocks —
+     the class CSS is what preserves bold/italic/strikethrough. Scripts and
+     scriptable attributes are removed as defence in depth; the sandbox on the
+     frame is the actual guarantee. */
+  function sanitizeExport(html) {
+    var bodyMatch = /<body([^>]*)>([\s\S]*)<\/body>/i.exec(html);
+    var attrs = bodyMatch ? bodyMatch[1] : '';
+    var body = bodyMatch ? bodyMatch[2] : html;
+
+    var styles = [];
+    var styleRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
+    var m;
+    while ((m = styleRe.exec(html))) { styles.push(m[1]); }
+
+    var css = styles.join('\n').replace(/@import[^;]+;/gi, '');
+
+    function stripHandlers(text) {
+      return text.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    }
+
+    attrs = stripHandlers(attrs);
+    body = stripHandlers(body)
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
+      .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+      .replace(/<(link|meta)[^>]*>/gi, '')
+      .replace(/javascript:/gi, '')
+      // Google Docs comments are not document content: drop the in-text
+      // superscript markers ([a], [b] …) and the comment blocks appended
+      // at the end of the export (each starts with a #cmnt_ref anchor).
+      .replace(/<sup[^>]*>\s*(?:<a\b[^>]*href="#cmnt\d+"[^>]*>[\s\S]*?<\/a>\s*)+<\/sup>/gi, '')
+      .replace(/<div\b[^>]*>\s*<p\b[^>]*>\s*<a\b[^>]*href="#cmnt_ref\d+"[\s\S]*?<\/p>\s*<\/div>/gi, '');
+
+    return { attrs: attrs, body: body, css: css };
+  }
+
+  function escapeHtml(text) {
+    return String(text || '').replace(/[<>&"]/g, function (ch) {
+      return ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '&' ? '&amp;' : '&quot;';
+    });
+  }
+
+  function buildReaderDocument(exportHtml, title) {
+    var parts = sanitizeExport(exportHtml);
+    var colors = readerThemeColors();
+    var vars = '--rd-bg:' + colors.bg + ';--rd-fg:' + colors.fg +
+      ';--rd-thumb:' + colors.thumb + ';--rd-thumb-hover:' + colors.thumbHover;
+    var cls = [];
+    if (appearance.serif) { cls.push('rd-serif'); }
+    if (appearance.theme !== 'light') { cls.push('rd-recolor'); }
+    return '<!doctype html><html class="' + cls.join(' ') + '" style="' + vars + '"><head><meta charset="utf-8">' +
+      '<title>' + escapeHtml(title) + '</title>' +
+      '<style>' + parts.css + '</style>' +
+      '<style>' + READER_CSS + '</style>' +
+      '</head><body' + parts.attrs + '>' + parts.body + '</body></html>';
+  }
+
+  function readerDoc() {
+    try { return view.contentDocument || null; } catch (e) { return null; }
+  }
+
+  /* Reader presets are fixed colors (SPEC §3.8); default Dark. */
+  function readerThemeColors() {
+    return READER_THEMES[appearance.theme] || READER_THEMES.dark;
+  }
+
+  function applyReaderTheme() {
+    var doc = readerDoc();
+    if (!doc || !doc.documentElement) { return; }
+    var colors = readerThemeColors();
+    var root = doc.documentElement;
+    root.style.setProperty('--rd-bg', colors.bg);
+    root.style.setProperty('--rd-fg', colors.fg);
+    root.style.setProperty('--rd-thumb', colors.thumb);
+    root.style.setProperty('--rd-thumb-hover', colors.thumbHover);
+    root.classList.toggle('rd-serif', appearance.serif);
+    // Light keeps the document's own text colors; dark/sepia recolor it.
+    root.classList.toggle('rd-recolor', appearance.theme !== 'light');
+    // The frame itself gets the theme color: no white flash around the content.
+    view.style.background = colors.bg;
+  }
+
+  /*
+    Font size: every element's computed size is captured once, then re-applied
+    as base × k inline px — works no matter where the export puts sizes and
+    keeps the original hierarchy. Line spacing is fixed by READER_CSS
+    (line-height 1), so it is deliberately not re-applied per element.
+  */
+  function applyFontScale(capture) {
+    var doc = readerDoc();
+    if (!doc || !doc.body) { return; }
+    var win = doc.defaultView || window;
+    var nodes = doc.querySelectorAll('body, body *');
+    if (capture || !readerBaseSizes) {
+      readerBaseSizes = new WeakMap();
+      for (var i = 0; i < nodes.length; i++) {
+        var cs = win.getComputedStyle(nodes[i]);
+        readerBaseSizes.set(nodes[i], { size: parseFloat(cs.fontSize) || 0 });
+      }
+    }
+    var k = appearance.fontSize / FONT_DEFAULT;
+    for (var j = 0; j < nodes.length; j++) {
+      var base = readerBaseSizes.get(nodes[j]);
+      if (!base || !base.size) { continue; }
+      nodes[j].style.fontSize = (base.size * k) + 'px';
+    }
+  }
+
+  /* Links inside the reader never navigate the frame — they open in the
+     default browser through the same path as the toolbar button. */
+  function interceptReaderLinks(doc) {
+    if (!doc || doc.__dvReaderLinks) { return; }
+    doc.__dvReaderLinks = true;
+    doc.addEventListener('click', function (event) {
+      // Any click inside the document closes the appearance popover — the
+      // frame's events never reach the panel's own document handler.
+      toggleAppearancePop(false);
+      var node = event.target;
+      while (node && node.nodeName !== 'A') { node = node.parentNode; }
+      if (!node) { return; }
+      event.preventDefault();
+      var href = node.getAttribute('href') || '';
+      if (/^https?:\/\//i.test(href)) { openExternalUrl(href); }
+    }, true);
+  }
+
+  function onReaderFrameLoad() {
+    if (!readerActive) { return; }
+    var doc = readerDoc();
+    if (!doc || !doc.body) { return; }
+    hideNotice();
+    applyReaderTheme();
+    readerBaseSizes = null;
+    applyFontScale(true);
+    interceptReaderLinks(doc);
+    updateReaderUi();
+  }
+
+  function renderReader(exportHtml, entry) {
+    var built = buildReaderDocument(exportHtml, entry.title);
+    view.setAttribute('sandbox', 'allow-same-origin'); // no allow-scripts
+    view.removeAttribute('src');
+    view.srcdoc = built;
+  }
+
+  function enterReader(entry) {
+    if (!entry || entry.type !== 'document') { return; }
+    if (!readerActive) { readerPrevZoom = zoom; }
+    readerActive = true;
+    readerRequestSeq++;
+    var seq = readerRequestSeq;
+    readerBaseSizes = null;
+    setZoom(1, false); // reader uses font size, not zoom; saved zoom is kept
+    showViewer();
+    updateReaderUi();
+    showNotice('Loading reader view…', true, true);
+
+    if (!window.cep_node) {
+      renderReader(DEMO_DOC_HTML, entry);           // dev browser: demo document
+      return;
+    }
+
+    httpsGetText(exportUrl(entry), {
+      maxBytes: EXPORT_MAX_BYTES,
+      timeoutMs: EXPORT_TIMEOUT_MS
+    }, TITLE_REDIRECTS_MAX, function (err, text) {
+      if (seq !== readerRequestSeq || !readerActive) { return; }
+      if (err || !text || !/<body[\s>]/i.test(text)) {
+        readerActive = false;
+        readerBaseSizes = null;
+        setZoom(readerPrevZoom, false);
+        updateReaderUi();
+        loadEntryUrl(entry);
+        showNotice('Reader view is unavailable for this document — showing the Google preview.');
+        return;
+      }
+      renderReader(text, entry);
+    });
+  }
+
+  /* Plain navigation target: clear the reader document, load the preview. */
+  function loadEntryUrl(entry) {
+    view.removeAttribute('sandbox');
+    view.removeAttribute('srcdoc');
+    view.src = entry.url;
+  }
+
+  function clearReaderState() {
+    var wasReader = readerActive;
+    readerActive = false;
+    readerRequestSeq++;
+    readerBaseSizes = null;
+    if (wasReader) { setZoom(readerPrevZoom, false); }
+    updateReaderUi();
+  }
+
+  function setReader(on) {
+    if (!currentEntry) { return; }
+    if (currentEntry.type !== 'document') {
+      showNotice('Reading view is available for Google Docs documents only.');
+      return;
+    }
+    appearance.reader = !!on;
+    store('appearance', appearance);
+    if (on && !readerActive) {
+      enterReader(currentEntry);
+    } else if (!on && readerActive) {
+      clearReaderState();
+      loadEntryUrl(currentEntry);
+      hideNotice();
+    }
+    updateReaderUi();
+  }
+
+  function setFontSize(value) {
+    var next = Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(value)));
+    if (next === appearance.fontSize) { return; }
+    appearance.fontSize = next;
+    store('appearance', appearance);
+    applyFontScale(false);
+    updateReaderUi();
+  }
+
+  function setReaderTheme(theme) {
+    if (!READER_THEMES[theme]) { theme = 'dark'; }
+    appearance.theme = theme;
+    store('appearance', appearance);
+    applyReaderTheme();
+    renderAppearanceUi();
+  }
+
+  function setReaderFont(serif) {
+    appearance.serif = !!serif;
+    store('appearance', appearance);
+    applyReaderTheme();
+    renderAppearanceUi();
+  }
+
+  function renderAppearanceUi() {
+    var swatches = appearancePop.querySelectorAll('[data-theme]');
+    for (var i = 0; i < swatches.length; i++) {
+      swatches[i].classList.toggle('active', swatches[i].getAttribute('data-theme') === appearance.theme);
+    }
+    var segs = appearancePop.querySelectorAll('[data-font]');
+    for (var j = 0; j < segs.length; j++) {
+      segs[j].classList.toggle('active', segs[j].getAttribute('data-font') === (appearance.serif ? 'serif' : 'sans'));
+    }
+  }
+
+  function toggleAppearancePop(show) {
+    var on = (typeof show === 'boolean') ? show : appearancePop.classList.contains('hidden');
+    appearancePop.classList.toggle('hidden', !on);
+    btnAppearance.classList.toggle('active', on);
+  }
+
+  function updateReaderUi() {
+    var isDoc = !!(currentEntry && currentEntry.type === 'document');
+    var inReader = readerActive && isDoc;
+    btnReader.disabled = !isDoc;
+    btnReader.classList.toggle('active', inReader);
+    var label = !isDoc
+      ? 'Reading view is available for Google Docs documents only'
+      : (inReader ? 'Exit reading view' : 'Reading view');
+    btnReader.title = label;
+    btnReader.setAttribute('aria-label', label);
+    btnAppearance.classList.toggle('hidden', !inReader);
+    fontGroup.classList.toggle('hidden', !inReader);
+    zoomGroup.classList.toggle('hidden', inReader);
+    btnFontLabel.textContent = appearance.fontSize + ' px';
+    if (inReader) { appEl.setAttribute('data-reader', '1'); }
+    else { appEl.removeAttribute('data-reader'); view.style.background = ''; }
+    if (!inReader) { toggleAppearancePop(false); }
   }
 
   // ---------------------------------------------------------------- home list
@@ -516,16 +962,20 @@
 
   // -------------------------------------------------------------- open in browser
 
+  function openExternalUrl(url) {
+    if (window.cep && window.cep.util && typeof window.cep.util.openURLInDefaultBrowser === 'function') {
+      window.cep.util.openURLInDefaultBrowser(url);
+    } else {
+      showNotice('This host does not support opening external browsers.');
+    }
+  }
+
   function openInBrowser() {
     if (!currentEntry) {
       showNotice('Open a document first.');
       return;
     }
-    if (window.cep && window.cep.util && typeof window.cep.util.openURLInDefaultBrowser === 'function') {
-      window.cep.util.openURLInDefaultBrowser(currentEntry.url);
-    } else {
-      showNotice('This host does not support opening external browsers.');
-    }
+    openExternalUrl(currentEntry.url);
   }
 
   // ------------------------------------------------------------------- theming
@@ -561,8 +1011,8 @@
 
       // Uniform surfaces: page and toolbars share ONE background — the host
       // panel color (ADR-0007). The address input keeps its black inset
-      // (#000000) and separators stay at #0e0e0e — both are FIXED values,
-      // independent of the host appearance.
+      // (#000000, outline #303030 / #4b4b4b on hover) and separators stay
+      // at #0e0e0e — all FIXED values, independent of the host appearance.
       root.setProperty('--bg', cssColor(panel));
       root.setProperty('--bg-toolbar', cssColor(panel));
       root.setProperty('--fg', dark ? '#d0d0d0' : '#2b2b2b');
@@ -573,7 +1023,18 @@
   // ------------------------------------------------------------------ keyboard
 
   function onKeyDown(event) {
+    if (event.key === 'Escape' && !appearancePop.classList.contains('hidden')) {
+      toggleAppearancePop(false);
+      return;
+    }
     if (!event.ctrlKey) { return; }
+    if (readerActive) {
+      // Reader mode: the same keys control the font size instead of zoom.
+      if (event.key === '=' || event.key === '+') { event.preventDefault(); setFontSize(appearance.fontSize + 1); }
+      else if (event.key === '-' || event.key === '_') { event.preventDefault(); setFontSize(appearance.fontSize - 1); }
+      else if (event.key === '0') { event.preventDefault(); setFontSize(FONT_DEFAULT); }
+      return;
+    }
     if (event.key === '=' || event.key === '+') { event.preventDefault(); setZoom(zoom + ZOOM_STEP); }
     else if (event.key === '-' || event.key === '_') { event.preventDefault(); setZoom(zoom - ZOOM_STEP); }
     else if (event.key === '0') { event.preventDefault(); setZoom(ZOOM_DEFAULT); }
@@ -600,6 +1061,7 @@
     forgetLegacyKeys();
     renderHome();
     showHome();
+    renderAppearanceUi();
 
     btnGo.addEventListener('click', goFromInput);
     btnCloseDoc.addEventListener('click', goHomeState);
@@ -609,6 +1071,33 @@
     btnZoomLabel.addEventListener('click', function () { setZoom(ZOOM_DEFAULT); });
     btnExternal.addEventListener('click', openInBrowser);
 
+    btnFontIn.addEventListener('click', function () { setFontSize(appearance.fontSize + 1); });
+    btnFontOut.addEventListener('click', function () { setFontSize(appearance.fontSize - 1); });
+    btnFontLabel.addEventListener('click', function () { setFontSize(FONT_DEFAULT); });
+    btnReader.addEventListener('click', function () { setReader(!readerActive); });
+    btnAppearance.addEventListener('click', function (event) {
+      event.stopPropagation();
+      toggleAppearancePop();
+    });
+
+    var themeBtns = appearancePop.querySelectorAll('[data-theme]');
+    for (var i = 0; i < themeBtns.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () { setReaderTheme(btn.getAttribute('data-theme')); });
+      })(themeBtns[i]);
+    }
+    var fontBtns = appearancePop.querySelectorAll('[data-font]');
+    for (var j = 0; j < fontBtns.length; j++) {
+      (function (btn) {
+        btn.addEventListener('click', function () { setReaderFont(btn.getAttribute('data-font') === 'serif'); });
+      })(fontBtns[j]);
+    }
+    document.addEventListener('click', function (event) {
+      if (appearancePop.classList.contains('hidden')) { return; }
+      if (appearancePop.contains(event.target) || btnAppearance.contains(event.target)) { return; }
+      toggleAppearancePop(false);
+    });
+
     input.addEventListener('keydown', function (event) {
       if (event.key === 'Enter') { event.preventDefault(); goFromInput(); }
     });
@@ -617,6 +1106,7 @@
     window.addEventListener('resize', function () { if (histPos === -1) { renderHome(); } });
 
     view.addEventListener('load', syncViewMode);
+    view.addEventListener('load', onReaderFrameLoad);
 
     // Re-apply host palette when Premiere's appearance changes live (N2)
     try {

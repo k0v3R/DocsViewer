@@ -13,6 +13,8 @@
   --fg-dim:    #8f8f8f;   /* secondary text                        */
   --accent:    #2d8ceb;   /* focus / active highlights (Premiere blue) */
   --border:    #0e0e0e;   /* separators — fixed, NOT host-themed (ADR-0007) */
+  --border-input:       #303030; /* address input outline (ADR-0007)         */
+  --border-input-hover: #4b4b4b; /* ... on hover                             */
   --danger:    #e5804b;   /* notice text                           */
   --zoom:      1;         /* set by js/main.js: 0.25 .. 3           */
   --zoom-fit:  1;         /* box sizing: 1 when zoomed in, 1/zoom out */
@@ -34,6 +36,7 @@ html, body {
 }
 
 #app {
+  position: relative;      /* anchors the appearance popover */
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -50,8 +53,12 @@ html, body {
   border-bottom: 1px solid var(--border);
 }
 
-/* The controls bar sits at the BOTTOM of the panel: separator on top. */
+/* The controls bar sits at the BOTTOM of the panel: separator on top.
+   Left cluster (open-in-browser · reload) and right cluster (reader · Aa)
+   hug the edges; the zoom / font groups are anchored to the CENTER of the
+   panel itself, not to the gap between the clusters. */
 #controls-row {
+  position: relative;
   border-bottom: 0;
   border-top: 1px solid var(--border);
 }
@@ -65,13 +72,14 @@ html, body {
   padding: 0 7px;
   color: #d0d0d0;   /* fixed: the input is always a dark inset, even on light host themes */
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-input);
   border-radius: 3px;
   outline: none;
   user-select: text;
 }
 
-#address:focus { border-color: var(--accent); }
+#address:hover { border-color: var(--border-input-hover); }
+#address:focus { border: 2px solid var(--accent); }
 
 button {
   display: inline-flex;
@@ -97,13 +105,111 @@ button svg { width: 15px; height: 15px; }
 
 #btn-go { width: auto; padding: 0 8px; }
 
-#btn-zoom-label {
+#btn-zoom-label,
+#btn-font-label {
   width: auto;
   min-width: 44px;
   padding: 0 4px;
   color: var(--fg-dim);
   font-size: 11px;
   letter-spacing: 0.02em;
+}
+
+/* Center groups swap by mode: zoom in the Google preview, font size in reader.
+   Absolutely centered: exactly at the panel's midline in both modes. */
+.ctrl-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ctrl-group.hidden { display: none !important; }
+
+.glyph-btn { font-size: 12px; letter-spacing: -0.02em; }
+
+/* -------------------------------------------------- reading view controls */
+
+#btn-reader.active {
+  color: #fff;
+  background: var(--accent);
+}
+
+#btn-reader.active:hover { background: var(--accent); }
+
+#btn-appearance {
+  width: auto;
+  padding: 0 5px;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+#btn-appearance.active { background: rgba(255, 255, 255, 0.10); }
+
+button:disabled { opacity: 0.35; }
+button:disabled:hover { background: transparent; }
+
+/* Reader content is our own document: the frame gets the active reader
+   theme color inline (main.js); this is the fallback — no white flash. */
+#app[data-reader="1"] #view { background: #1d1d1d; }
+
+/* ------------------------------------------------------ appearance popover */
+
+#appearance-pop {
+  position: absolute;
+  right: 6px;
+  bottom: 40px;
+  z-index: 10;
+  min-width: 190px;
+  padding: 8px 10px 10px;
+  background: var(--bg-toolbar);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+#appearance-pop.hidden { display: none; }
+
+.pop-label {
+  margin: 4px 0 5px;
+  color: var(--fg-dim);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pop-row { display: flex; align-items: center; gap: 6px; }
+
+.theme-swatch {
+  width: 30px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-input);
+  border-radius: 3px;
+}
+
+.theme-swatch[data-theme="light"] { background: #ffffff; }
+.theme-swatch[data-theme="sepia"] { background: #f6efdd; }
+.theme-swatch[data-theme="dark"]  { background: #1d1d1d; }
+
+.theme-swatch.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.seg-btn {
+  width: auto;
+  padding: 0 10px;
+  height: 24px;
+  border: 1px solid var(--border-input);
+  border-radius: 3px;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
 
 /* ------------------------------------------------------- document bar (row 1 in doc mode) */
@@ -269,9 +375,7 @@ button svg { width: 15px; height: 15px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.18);
-  border: 2px solid transparent;
-  border-radius: 5px;
-  background-clip: padding-box;
+  border-radius: 0;      /* square like Premiere's scrollbars */
 }
 ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.32); }
 ::-webkit-scrollbar-corner { background: transparent; }

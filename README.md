@@ -5,17 +5,17 @@ Google Docs reader**: paste a public Google Docs link and read the document
 right inside the editing UI — no window switching, no setup.
 
 ```
-┌────────────────────────────────────────┐
-│ [ 📄 Shot list v2 ................ × ] │  doc open: title + close
-├────────────────────────────────────────┤
-│  Recent documents                      │  start page: recent docs (names)
-│  📄 Shot list v2               📌      │  — pins stay on top, last 10 kept
-│  📗 Budget 2026                📌      │
-│                                        │
-│  Paste a Google Docs link above…       │
-├────────────────────────────────────────┤
-│ ↻        🔍− 100% 🔍+            ⇱ ⧉  │  bottom bar: reload · zoom · browser
-└────────────────────────────────────────┘
+Start page                            Document open
+┌────────────────────────────────┐   ┌────────────────────────────────┐
+│ [ Paste a Google Docs link  Go ] │   │ [ 📄 Shot list v2 ………… × ] │  title + close
+├────────────────────────────────┤   ├────────────────────────────────┤
+│  📄 Shot list v2        📌      │   │                                │
+│  📗 Budget 2026         📌      │   │   the document                 │  read-only
+│                                │   │   (reading view by default)    │  rendering
+│  Paste a link above…           │   │                                │
+└────────────────────────────────┘   ├────────────────────────────────┤
+  no bottom bar                       │ ⧉ ↻   A− 14 px A+   Aa 📖 │  bottom bar
+                                     └────────────────────────────────┘  (doc only)
 ```
 
 ## Why
@@ -39,8 +39,15 @@ nothing can be edited from the panel.
 - **Start page with recent documents** — names, last 10, plus **pins** that
   never expire and always stay on top
 - **Page zoom** 25 %–300 % — buttons, keyboard (`Ctrl` `=` / `−` / `0`), persists between sessions
-- **Compact bottom bar** — reload · zoom · open in browser (no back/forward:
-  previews are single-page, recall is the start page's job)
+- **Reading view** (documents only, **the default way documents open**) — the
+  document re-rendered with the panel's own stylesheet: theme presets
+  (**Dark** default / Light / Sepia), font size 10–32 px (default 14),
+  **Serif** default; bold/italic/strikethrough, lists, tables and images stay
+  as in the original, and the document itself is never modified
+  ([ADR-0008](docs/adr/ADR-0008-reader-mode.md))
+- **Compact bottom bar** (document open only) — open in browser · reload on
+  the left, zoom / font size exactly centered, reading view · Aa on the right
+  (no back/forward: previews are single-page, recall is the start page's job)
 - **Premiere look, uniform surfaces** — panel colors auto-match the host
   theme, and all surfaces share one background
   ([ADR-0007](docs/adr/ADR-0007-uniform-surface-palette.md))
@@ -69,7 +76,11 @@ To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 2. Paste it on the start page, press **Enter** / **Go** — the address field
    becomes the document title; **×** (or the home button) closes it.
 3. Zoom with `−` / `+` buttons or `Ctrl` `=` / `−` / `0`; click the percentage to reset to 100 %.
-4. Pin the documents you always need — they stay on the start page no matter
+4. Documents open **in the reading view** — Dark theme, serif text at 14 px
+   with wide margins; the **book button** switches between it and Google's raw
+   preview, **Aa** offers the theme presets (Dark / Light / Sepia) and the
+   Serif/Sans switch, `A−` / `A+` change the text size.
+5. Pin the documents you always need — they stay on the start page no matter
    how many others you open.
 
 > Only Google Docs links are supported (all four doc types). Documents must be
@@ -84,6 +95,8 @@ To remove: `scripts\uninstall.ps1`. For ZXP packaging see
   not identical to, the full editor
 - Keyboard zoom shortcuts work while the panel UI has focus; after clicking
   inside the document use the toolbar buttons
+- Reading view is documents-only and shows a snapshot (Reload re-fetches);
+  documents whose owner disallows downloads fall back to the Google preview
 
 ## Documentation
 

@@ -1,6 +1,6 @@
 # ADR-0006: Google-Docs-only scope, read-only prime rule, titles via embedded Node
 
-- **Status:** Accepted (2026-12-01) · Supersedes [ADR-0005](ADR-0005-open-host-policy.md)
+- **Status:** Accepted (2026-12-01) · Supersedes [ADR-0005](ADR-0005-open-host-policy.md) · Amended by [ADR-0008](ADR-0008-reader-mode.md) (reading view adds one optional export GET)
 - **Context:** Development will concentrate on functionality specific to Google
   Docs, so a generic web viewer is the wrong shape. Additionally, the requested
   UX needs **document titles**: after opening, the address field becomes the

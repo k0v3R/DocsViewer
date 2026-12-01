@@ -21,14 +21,15 @@
   2. **Fixed dark chrome (host-independent):** the **address input is a black
      inset (`#000000`)** (set at the final design pass, replacing the original
      `#1d1d1d`; its text is pinned to `#d0d0d0` so light host themes stay
-     legible), and **all separators use fixed `#0e0e0e`**
+     legible), its **outline is fixed `#303030`** (`#4b4b4b` on hover, a 2 px
+     accent ring on focus), and **all separators use fixed `#0e0e0e`**
      (`--border` is no longer derived from the skin).
 - **Rationale:**
   - Layered toolbar shades visually fragmented a panel that is only ~400 px
     wide; one surface reads as one tool — that part of the review stands.
   - The input is an *inset control*, not a surface: a constant black fill
-    (`#000000`) with a constant dark outline (`#0e0e0e`) keeps it
-    recognizable in every theme, dark or light.
+    (`#000000`) with a constant visible outline (`#303030`, brightening to
+    `#4b4b4b` on hover) keeps it recognizable in every theme, dark or light.
   - Themed borders made the chrome brightness depend on the host skin
     (measured `#343434`); a constant `#0e0e0e` returns to the designed,
     theme-standard dark separators.

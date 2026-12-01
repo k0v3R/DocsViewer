@@ -13,9 +13,10 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       opens the panel; the start page shows the hint and an empty
       "No documents yet." list
 - [ ] Visual: the start page does **not** cover the toolbars — the address row
-      (input + Go) stays on top; the **bottom bar** (reload · zoom ·
-      open-in-browser) sits below the viewer; with a document open only the
-      doc bar (icon + title + ×) replaces the address row
+      (input + Go) stays on top and the **bottom bar is hidden** on the start
+      page; with a document open the doc bar (icon + title + ×) replaces the
+      address row and the **bottom bar** (reload · zoom · open-in-browser)
+      appears below the viewer
 
 ## 1. Google-Docs-only pipeline (R1, R2)
 
@@ -80,18 +81,65 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] Keyboard: focus the address bar, `Ctrl` `=` / `−` / `0` work *(after
       clicking inside the document, keyboard zoom stops — expected; use buttons)*
 
-## 7. Developer checks
+## 7. Reading view (R6, N4) — documents only
+
+- [ ] Open a link-shared **document** → it opens **directly in the reading
+      view** (default): the document's text on the **Dark** preset background,
+      Serif font, 14 px, **7 % side / 5 % top-bottom margins** (the export's
+      own page margins are ignored), no Google chrome; the **book button** on
+      the right of the bottom bar toggles back to the Google preview
+- [ ] Line spacing is **1.25** and the gap between paragraphs a consistent
+      **1.5 em**, regardless of the original document's paragraph spacing;
+      list indents still line up
+- [ ] A document with **comments** shows no `[a]`/`[b]` markers and no
+      comment text at the end — comments are ignored entirely
+- [ ] Widen the panel: the text keeps reflowing to the full width — the
+      right margin keeps growing (the export's ~451 pt page-width cap is
+      overridden)
+- [ ] Long document → the reader's vertical scrollbar is thin, dark and
+      **square** (no rounded thumb, no light track, no arrow buttons); in
+      Light/Sepia themes the thumb darkens to stay visible
+- [ ] Bottom bar order: **open-in-browser · reload** at the left edge, the
+      zoom / font group exactly at the panel's center line, **book · Aa** at
+      the right
+- [ ] Formatting survives: **bold**, *italic*, ~~strikethrough~~, headings,
+      numbered/bulleted lists, tables and images look as in the original
+- [ ] The **Aa** popover switches Light / Sepia / Dark and **Serif/Sans** live
+      (no Panel preset; an older saved Panel value comes up as Dark);
+      **Light keeps the document's original text colors** (coloured text
+      stays coloured), Dark/Sepia recolor it
+- [ ] The **Aa** popover closes on **any click outside it** — on the panel
+      chrome **and inside the document area** — and on Escape
+- [ ] Font size: `A−` / `A+` step 10–32 px, the label shows e.g. `14 px`,
+      clicking it resets to 14; `Ctrl` `=` / `−` / `0` do the same
+- [ ] In reading view the zoom group is replaced by the font group; leaving
+      the view restores the zoom group and the saved zoom (e.g. 150 %)
+- [ ] **Reload** re-fetches the export (new edits in Google appear)
+- [ ] Links inside the document open in the default browser, not inside the panel
+- [ ] Toggle reading view off → the normal Google `/preview` returns
+- [ ] Switch to a spreadsheet / presentation / drawing → the book button is
+      disabled (tooltip explains reading view is for documents only)
+- [ ] A document whose owner disallows downloads (or an offline run) → notice
+      *Reader view is unavailable…* + the Google preview loads
+- [ ] The reading view choice and appearance settings survive panel reopen
+- [ ] Dev browser only (no Premiere): reading view shows the built-in demo
+      document (formatting, themes, font size and Serif all work)
+
+## 8. Developer checks
 
 - [ ] With PPRO running and the panel open, open `http://localhost:8098` in
       desktop Chrome → the panel appears in the inspect list → **no console
-      errors** on load, on navigation, on zoom
+      errors** on load, on navigation, on zoom, on entering/leaving the reading view
 - [ ] In DevTools console: `window.cep_node` exists; the viewer iframe does NOT
       expose Node (`document.getElementById('view').contentWindow.cep_node` is
       inaccessible/undefined — `disable-nodejs` works)
-- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-0.1.1.zxp`, passes the
+- [ ] In reading view: `view.getAttribute('sandbox') === 'allow-same-origin'`
+      and `view.contentDocument` is readable; leaving the view removes the
+      `sandbox` attribute (the Google preview needs its scripts)
+- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-0.2.0.zxp`, passes the
       script's `-verify` check, and unpacks as a valid ZIP with the same files
 
-## 8. Matrix note
+## 9. Matrix note
 
 The panel targets PPRO 14.4–25.x (CEP 10–12). The critical behavioral
 difference is Chromium 76 vs 88/99 for iframe policies — if you have several
