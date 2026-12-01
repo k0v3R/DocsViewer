@@ -25,3 +25,6 @@ tools/ZXPSignCMD*.exe
 
 # --- Scratch ---
 .scratch/
+
+# --- Agent session state ---
+.zcode/
