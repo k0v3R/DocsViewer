@@ -3,14 +3,14 @@
   DocsViewer — minimal web-viewer panel for Adobe Premiere Pro.
   See docs/SPEC.md and docs/ARCHITECTURE.md for the design behind this manifest.
 -->
-<ExtensionManifest ExtensionBundleId="com.k0v3r.docsviewer"
+<ExtensionManifest ExtensionBundleId="com.docsviewer"
                    ExtensionBundleVersion="0.1.0"
                    ExtensionBundleName="DocsViewer"
                    Version="5.0"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
   <ExtensionList>
-    <Extension Id="com.k0v3r.docsviewer.panel" Version="0.1.0"/>
+    <Extension Id="com.docsviewer.panel" Version="0.1.0"/>
   </ExtensionList>
 
   <ExecutionEnvironment>
@@ -27,7 +27,7 @@
   </ExecutionEnvironment>
 
   <DispatchInfoList>
-    <Extension Id="com.k0v3r.docsviewer.panel">
+    <Extension Id="com.docsviewer.panel">
       <DispatchInfo>
         <Resources>
           <MainPath>./index.html</MainPath>

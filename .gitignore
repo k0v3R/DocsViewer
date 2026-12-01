@@ -10,18 +10,12 @@ Desktop.ini
 .idea/
 *.swp
 
-# --- Build artifacts / signing ---
+# --- Build artifacts ---
 dist/
-*.zxp
-cert/
-*.p12
-*.pfx
-*.cer
-*.crt
-*.key
 
-# --- Adobe signing tool binaries (place ZXPSignCmd.exe in tools/, do not commit) ---
-tools/ZXPSign*.exe
+# ZXPSignCmd writes mimetype/META-INF into the signed source folder
+com.docsviewer/META-INF/
+com.docsviewer/mimetype
 
 # --- Scratch ---
 .scratch/

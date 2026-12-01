@@ -30,8 +30,8 @@ Premiere Pro
 ## 2. Extension anatomy
 
 ### 2.1 `CSXS/manifest.xml`
-Registers the panel: bundle `com.k0v3r.docsviewer`, one panel extension
-`com.k0v3r.docsviewer.panel`, host `PPRO [14.4, 99.9]`, CSXS manifest
+Registers the panel: bundle `com.docsviewer`, one panel extension
+`com.docsviewer.panel`, host `PPRO [14.4, 99.9]`, CSXS manifest
 version 5.0 with `RequiredRuntime` 6.0 (understood by every CEP ≥ 6, so one
 manifest covers all target hosts). Includes:
 
@@ -50,9 +50,9 @@ glitches site isolation causes for cross-origin iframes in panels. No
 
 ### 2.2 `.debug`
 Maps the extension to a Chrome DevTools remote-debugging port
-(`PPRO → 8088`). Remote debugging takes effect when the host runs with debug
+(`PPRO → 8098`). Remote debugging takes effect when the host runs with debug
 mode enabled (`PlayerDebugMode`, see [INSTALL.md](INSTALL.md#debug-mode)); with
-it, opening `http://localhost:8088` in Chrome inspects the live panel — the
+it, opening `http://localhost:8098` in Chrome inspects the live panel — the
 primary way to diagnose embed/CSP/console issues (see
 [TESTING.md](TESTING.md)).
 
@@ -143,14 +143,17 @@ network.
 
 ## 6. Distribution model
 
-Two paths ([ADR-0004](adr/ADR-0004-distribution-debug-and-zxp.md)):
+Two paths ([ADR-0004](adr/ADR-0004-distribution-debug-and-zxp.md)), following
+the EffectsFinder project's layout:
 
-1. **Debug install** — `tools/install.bat` copies the source tree to
-   `%APPDATA%\Adobe\CEP\extensions\DocsViewer` and sets
-   `PlayerDebugMode=1` (HKCU, CSXS 9–12), the standard way to run personal
-   unsigned panels.
-2. **ZXP** — `tools/build-zxp.bat` packs and signs a `.zxp` with Adobe's
-   ZXPSignCMD for machines where debug mode is not an option.
+1. **Debug install** — `scripts/install.ps1` copies `com.docsviewer/` to
+   `%APPDATA%\Adobe\CEP\extensions\com.docsviewer` (folder name = extension
+   ID) and sets `PlayerDebugMode=1` (HKCU, CSXS 9–14), the standard way to run
+   personal unsigned panels.
+2. **ZXP** — `scripts/build-zxp.ps1` signs `com.docsviewer/` into a
+   `dist\DocsViewer-<version>.zxp` with Adobe's ZXPSignCmd (auto-downloaded,
+   self-signed cert cached in `%TEMP%`) for machines where debug mode is not
+   an option.
 
 Both installs contain identical extension code; the ZXP route additionally
 requires a certificate (self-signed is fine for personal use).

@@ -6,8 +6,8 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 
 ## 0. Install
 
-- [ ] `tools\install.bat` finishes without errors; files exist under
-      `%APPDATA%\Adobe\CEP\extensions\DocsViewer\` (`CSXS\manifest.xml`,
+- [ ] `scripts\install.ps1` finishes without errors; files exist under
+      `%APPDATA%\Adobe\CEP\extensions\com.docsviewer\` (`CSXS\manifest.xml`,
       `index.html`, `js\`, `css\`, `.debug`)
 - [ ] After restarting Premiere Pro: **Window → Extensions → DocsViewer**
       opens the panel; toolbar renders, viewer area shows the empty state
@@ -70,12 +70,12 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 
 ## 7. Developer checks
 
-- [ ] With PPRO running and the panel open, open `http://localhost:8088` in
+- [ ] With PPRO running and the panel open, open `http://localhost:8098` in
       desktop Chrome → the panel appears in the inspect list → **no console
       errors** on load, on navigation, on zoom
-- [ ] `tools\build-zxp.bat cert` + `tools\build-zxp.bat` produce
-      `dist\DocsViewer-<version>.zxp` that installs on a clean machine (or at
-      least unpacks as a valid ZIP with the same files)
+- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-<version>.zxp`,
+      passes the script's `-verify` check, and unpacks as a valid ZIP with the
+      same files
 
 ## 8. Matrix note
 

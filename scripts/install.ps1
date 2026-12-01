@@ -1,0 +1,67 @@
+# Installs the DocsViewer extension for Adobe Premiere Pro (Windows).
+# Usage:
+#   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Uninstall
+
+param(
+    [switch]$Uninstall
+)
+
+$ErrorActionPreference = 'Stop'
+
+$src = Join-Path $PSScriptRoot '..\com.docsviewer'
+$manifest = Join-Path $src 'CSXS\manifest.xml'
+if (-not (Test-Path $manifest)) {
+    throw "Extension manifest not found: $manifest"
+}
+
+$appData = [Environment]::GetFolderPath('ApplicationData')
+$cepRoot = Join-Path $appData 'Adobe\CEP\extensions'
+$dst = Join-Path $cepRoot 'com.docsviewer'
+
+# Remove copies installed by pre-rename versions of the panel.
+foreach ($legacy in @('CepWebBrowser', 'DocsViewer')) {
+    $legacyDir = Join-Path $cepRoot $legacy
+    if (Test-Path $legacyDir) {
+        Remove-Item $legacyDir -Recurse -Force
+        Write-Host "Removed the pre-rename copy: $legacyDir"
+    }
+}
+
+if ($Uninstall) {
+    if (Test-Path $dst) {
+        Remove-Item $dst -Recurse -Force
+        Write-Host "Removed: $dst"
+    } else {
+        Write-Host "The extension was not installed."
+    }
+    exit 0
+}
+
+New-Item -ItemType Directory -Force -Path $dst | Out-Null
+
+# Copy everything except the signer's leftovers (META-INF/mimetype appear in
+# the source folder after a ZXP build); -Force also picks up the dotfile .debug.
+Get-ChildItem -Path $src -Force |
+    Where-Object { $_.Name -notin @('META-INF', 'mimetype') } |
+    Copy-Item -Destination $dst -Recurse -Force
+Write-Host "Copied to: $dst"
+
+# Allow loading unsigned extensions (PlayerDebugMode)
+# for all current CEP versions (Premiere 2020 = CSXS 9 ... Premiere 2026 = CSXS 12+).
+foreach ($v in 9..14) {
+    $key = "HKCU:\Software\Adobe\CSXS.$v"
+    if (-not (Test-Path $key)) {
+        New-Item -Path $key -Force | Out-Null
+    }
+    Set-ItemProperty -Path $key -Name PlayerDebugMode -Value '1' -Type String
+}
+Write-Host "PlayerDebugMode enabled for CSXS.9 ... CSXS.14 (HKCU)."
+
+Write-Host ""
+Write-Host "Done. Now:"
+Write-Host "  1. Restart Premiere Pro (extensions load only at startup)."
+Write-Host "  2. Open 'Window > Extensions > DocsViewer'."
+Write-Host "  3. Paste a public Google Docs / Yandex Docs link and press Enter."
+Write-Host ""
+Write-Host "Remote debugging (while PPRO runs): http://localhost:8098"

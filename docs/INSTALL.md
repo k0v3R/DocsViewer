@@ -4,22 +4,27 @@
 
 - Windows 10/11
 - Adobe Premiere Pro 2020 (14.4) or newer (CEP 10–12)
-- For ZXP signing only: Adobe `ZXPSignCMD` (see §4)
+- PowerShell 5.1 (built into Windows; no admin rights needed)
+- For ZXP signing only: Adobe `ZXPSignCmd` — downloaded automatically on the
+  first build (see §4)
 
 ## 2. Quick install (recommended for personal use)
 
 Run from the repository root:
 
-```bat
-tools\install.bat
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
 
 What it does:
 
-1. Copies the extension (`CSXS/`, `index.html`, `css/`, `js/`, `.debug`) to
-   `%APPDATA%\Adobe\CEP\extensions\DocsViewer`.
-2. Sets `PlayerDebugMode = "1"` (string) under
-   `HKEY_CURRENT_USER\Software\Adobe\CSXS.9` … `CSXS.12`, which allows
+1. Removes pre-rename copies of the panel (`CepWebBrowser`, `DocsViewer`),
+   if present.
+2. Copies the extension (`CSXS/`, `index.html`, `css/`, `js/`, `.debug`) to
+   `%APPDATA%\Adobe\CEP\extensions\com.docsviewer` — the folder is named after
+   the extension ID, per CEP convention.
+3. Sets `PlayerDebugMode = "1"` (string) under
+   `HKEY_CURRENT_USER\Software\Adobe\CSXS.9` … `CSXS.14`, which allows
    unsigned extensions to load.
 
 Then **restart Premiere Pro** and open the panel:
@@ -28,8 +33,8 @@ Then **restart Premiere Pro** and open the panel:
 To re-install after pulling changes, just run the script again — it
 overwrites. To remove the panel:
 
-```bat
-tools\uninstall.bat
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
 ```
 
 (removes the copied folder; leaves `PlayerDebugMode` registry values alone
@@ -43,11 +48,13 @@ because other personal extensions may rely on them — manual removal shown in
 Any of these locations works; the per-user one needs no admin rights:
 
 ```
-%APPDATA%\Adobe\CEP\extensions\DocsViewer\    (per-user, recommended)
-C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\DocsViewer\   (all users)
+%APPDATA%\Adobe\CEP\extensions\com.docsviewer\    (per-user, recommended)
+C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\com.docsviewer\   (all users)
 ```
 
-Copy `CSXS/`, `index.html`, `css/`, `js/`, `.debug` into that folder.
+Copy `CSXS/`, `index.html`, `css/`, `js/`, `.debug` from `com.docsviewer/`
+into that folder (if a ZXP was built in this tree, skip the `META-INF/` and
+`mimetype` leftovers the signer writes into the source folder).
 
 ### 3.2 Enable debug mode (unsigned extensions)
 
@@ -71,42 +78,27 @@ Which CSXS version matches your Premiere: check `%APPDATA%\Adobe\CEP\` logs
 A `.zxp` is a signed ZIP that installs via the Extensions system, so target
 machines do **not** need `PlayerDebugMode`.
 
-### 4.1 One-time setup
+### 4.1 Build
 
-1. Download `ZXPSignCmd` for Windows from
-   [Adobe-CEP/CEP-Resources → ZXPSignCMD](https://github.com/Adobe-CEP/CEP-Resources/tree/master/ZXPSignCMD)
-   — open the latest version folder (currently `4.1.103`) → `win64` →
-   `ZXPSignCmd.exe` — and place it into `tools\`. (The binary is deliberately
-   not committed; `.gitignore` excludes it.)
-2. Create a self-signed certificate (personal use — fine for PPRO debug-free
-   installs on your own machines):
-
-```bat
-tools\build-zxp.bat cert
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-zxp.ps1
 ```
 
-This runs
-`ZXPSignCmd.exe -selfSignedCert RU "Local" "k0v3R" "DocsViewer" <password> cert\docsviewer.p12`
-— you will be prompted for the password. The certificate stays in `cert\`
-(git-ignored). Adjust country/org/common-name inside the script if you like.
+The script:
 
-### 4.2 Build
+1. Downloads Adobe `ZXPSignCmd` (4.1.103, win64) to `%TEMP%` on the first run.
+2. Creates a self-signed certificate once (`%TEMP%\dv-signing.p12`,
+   password `docsviewer-2026` by default — override with
+   `-CertPassword <pw>`).
+3. Signs `com.docsviewer/` directly into `dist\DocsViewer-<version>.zxp`
+   and verifies the signature with `-verify`.
 
-```bat
-tools\build-zxp.bat
-```
+Note: the signer writes `mimetype` and `META-INF/` into the *source* folder
+while signing — they are git-ignored and excluded from installs. No `-tsa`
+timestamp is applied: ZXPSignCmd 4.1.103 aborts signing when the timestamp
+step fails, and a self-signed personal cert does not need one.
 
-Signs the extension into `dist\DocsViewer-<version>.zxp` (e.g.
-`DocsViewer-0.1.0.zxp`):
-
-```bat
-ZXPSignCmd.exe -sign plugin\DocsViewer dist\DocsViewer-0.1.0.zxp cert\docsviewer.p12 <password> -tsa http://timestamp.digicert.com
-```
-
-The password is read from the script — edit it once, or pass it as the first
-argument: `tools\build-zxp.bat <password>`.
-
-### 4.3 Install the ZXP
+### 4.2 Install the ZXP
 
 Options on a target machine:
 - **ExManCmd** (Adobe Extension Manager command line, bundled with CEP
@@ -114,7 +106,7 @@ Options on a target machine:
 - Any third-party ZXP installer (e.g. Anastasiy's Extension Manager)
 - Manual: a `.zxp` is a ZIP — for personal debug installs §2 is simpler.
 
-### 4.4 A note on trust
+### 4.3 A note on trust
 
 Self-signed certificates trigger an "unverified publisher" warning on other
 people's machines. For public distribution you would buy a code-signing
@@ -125,7 +117,7 @@ certificate and re-run the same script — nothing else changes.
 | Symptom | Fix |
 |---|---|
 | Panel not in Window → Extensions | Restart PPRO after install; check the folder was copied to the right `extensions\` dir; check `PlayerDebugMode` under the CSXS version your PPRO uses |
-| Panel shows blank/white | Open `http://localhost:8088` in Chrome (`.debug` port) and check the console |
+| Panel shows blank/white | Open `http://localhost:8098` in Chrome (`.debug` port) and check the console |
 | Document area blank with "refused to connect" | The site blocks embedding (see SPEC §4) — use **Open in browser**; for Google Docs make sure the link is `/preview` (automatic) and the doc is link-shared |
 | Panel looks wrong after theme change | Reopen the panel; theme is applied on load |
 
@@ -133,5 +125,6 @@ certificate and re-run the same script — nothing else changes.
 
 `PlayerDebugMode` does two things, both standard for CEP development:
 allows **unsigned** extensions to load, and activates the `.debug` file so the
-panel can be inspected from a desktop Chrome via `http://localhost:<port>`
-(DevTools work on the panel exactly as on a normal page).
+panel can be inspected from a desktop Chrome via `http://localhost:8098`
+(DevTools work on the panel exactly as on a normal page). Port 8098 was chosen
+to avoid clashing with our EffectsFinder panel, which uses 8088.

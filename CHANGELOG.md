@@ -10,14 +10,19 @@ First working version: a minimal web-viewer panel for Premiere Pro.
 
 ### Changed (same working session, before any distribution)
 - Renamed the panel **CepWebBrowser → DocsViewer**: bundle/extension IDs
-  (`com.k0v3r.docsviewer[.panel]`), the Premiere menu entry, install folder,
+  (`com.docsviewer[.panel]`), the Premiere menu entry, install folder,
   ZXP artifact and the localStorage prefix (`docsviewer.*`)
-- Moved the extension source into its own folder: `plugin/DocsViewer/`;
-  tools and docs updated accordingly (install.bat also removes the
-  pre-rename installed copy automatically)
+- Moved the extension source into `com.docsviewer/` — the folder is named
+  after the extension ID, matching the CEP naming convention used by our
+  EffectsFinder project; install/uninstall remove the pre-rename copies
+- Build tooling switched to PowerShell following the same project:
+  `scripts/install.ps1` (with `-Uninstall`), `scripts/uninstall.ps1` and
+  `scripts/build-zxp.ps1` (ZXPSignCmd auto-downloaded to %TEMP%, self-signed
+  cert cached in %TEMP%, signing verified); the debug port moved to 8098 to
+  avoid clashing with EffectsFinder's 8088
 
 ### Added
-- CEP panel (`com.k0v3r.docsviewer.panel`) targeting Premiere Pro 14.4–25.x
+- CEP panel (`com.docsviewer.panel`) targeting Premiere Pro 14.4–25.x
   (CEP 10–12), manifest v5.0 / runtime CSXS 6.0, no Node.js integration
   ([ADR-0001](docs/adr/ADR-0001-no-external-browser-engine.md))
 - Address bar with URL normalization (bare input → `https://`, http/https only)
@@ -36,11 +41,11 @@ First working version: a minimal web-viewer panel for Premiere Pro.
 - Panel theming that matches the Premiere appearance via `appSkinColor`,
   including live re-theming on appearance change
 - State persistence (last URL, zoom, recents) across panel reopenings
-- `tools/install.bat` / `tools/uninstall.bat` (debug install with
-  `PlayerDebugMode`) and `tools/build-zxp.bat` (signed ZXP packaging with
-  ZXPSignCMD) ([ADR-0004](docs/adr/ADR-0004-distribution-debug-and-zxp.md))
+- `scripts/install.ps1` / `scripts/uninstall.ps1` (debug install with
+  `PlayerDebugMode` for CSXS 9–14) and `scripts/build-zxp.ps1` (signed ZXP
+  packaging with ZXPSignCmd) ([ADR-0004](docs/adr/ADR-0004-distribution-debug-and-zxp.md))
 - Documentation set: README, SPEC, ARCHITECTURE, INSTALL, TESTING and four ADRs
-- Remote-debug `.debug` mapping (PPRO → port 8088) for DevTools inspection
+- Remote-debug `.debug` mapping (PPRO → port 8098) for DevTools inspection
 
 ### Fixed during v0.1.0 browser verification
 - Empty-state detection: a cross-origin `iframe.contentDocument` is `null`

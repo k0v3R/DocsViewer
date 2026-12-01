@@ -1,6 +1,6 @@
 # Functional Specification — DocsViewer
 
-Version: 0.1.0 · Status: implemented · Panel ID: `com.k0v3r.docsviewer.panel`
+Version: 0.1.0 · Status: implemented · Panel ID: `com.docsviewer.panel`
 
 ## 1. Purpose
 
@@ -109,7 +109,7 @@ as-is.
 | Manifest | CSXS version 5.0, `RequiredRuntime` CSXS 6.0 |
 | Engine | CEP's CEF: Chromium 76 (CEP 10) … Chromium 99 (CEP 12) |
 | JS baseline | ES2017 — no optional chaining / nullish coalescing (Chromium < 80) |
-| OS | Windows 10/11 (install scripts are .bat) |
+| OS | Windows 10/11 (PowerShell install/build scripts) |
 
 ## 6. Privacy
 
