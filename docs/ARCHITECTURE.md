@@ -108,19 +108,25 @@ that is what makes zoom and the address bar possible at all. Consequences:
 ## 4. The zoom model
 
 Cross-origin page content cannot be re-styled from outside, so zoom is a
-**CSS transform of the iframe element itself** (ADR-0003):
+**CSS transform of the iframe element itself** (ADR-0003), with `--zoom-fit`
+(`1 / min(zoom, 1)`, set by JS alongside `--zoom`) controlling the box:
 
 ```css
 #zoomer {
+  width:  calc(100% * var(--zoom-fit));
+  height: calc(100% * var(--zoom-fit));
   transform: scale(var(--zoom));
   transform-origin: 0 0;
-  width:  calc(100% / var(--zoom));
-  height: calc(100% / var(--zoom));
 }
 ```
 
-The `100%/zoom` sizing keeps the scroll container's geometry correct at any
-scale — otherwise zooming in would clip the page instead of scrolling it.
+Zoomed **in**, the box stays panel-sized: the document keeps its 100 % layout
+width and simply appears larger — critical for paginated documents like Google
+Docs `/preview`, which re-render to fit the iframe width (a shrinking box
+would cancel the scale out; that failure mode is recorded in ADR-0003).
+Zoomed **out**, the box is counter-widened so the document reflows wider and
+shows more content, like desktop browser zoom. The `overflow: auto` viewport
+pans the overflow.
 
 ## 5. Data & persistence
 

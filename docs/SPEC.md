@@ -64,7 +64,9 @@ as-is.
   resets, keyboard `Ctrl` `=` / `Ctrl` `−` / `Ctrl` `0` while the panel UI has focus.
 - Implemented as a CSS scale of the iframe element (see
   [ADR-0003](adr/ADR-0003-css-transform-zoom.md)) so it works for cross-origin
-  content; the scroll area is enlarged by `1/zoom` to keep full-page scrolling.
+  content. Zoomed in, the document keeps its layout width and appears larger
+  (the viewer pans the overflow); zoomed out, it reflows wider and shows more
+  content — like desktop browser zoom in both directions.
 - The value persists across panel reopen / application restarts (localStorage).
 
 ### 3.5 Navigation
@@ -94,6 +96,7 @@ as-is.
 | Site refuses framing | CEF's refusal notice inside the viewer; hint + **Open in browser** fallback |
 | Non-http(s) scheme | Inline notice, nothing loads |
 | Document requires login | Google shows its sign-in redirect, which will refuse to render (expected; out of scope) |
+| Back / forward used | The address bar keeps showing the last URL you opened — the live frame location cannot be read cross-origin, so it cannot be synced |
 | Empty address bar on Go | No-op |
 | localStorage unavailable | Panel works; recents/zoom persistence silently disabled |
 | Panel too narrow | Toolbar icons stay; address input shrinks; toolbar wraps to two rows |

@@ -24,6 +24,11 @@
   - The workarounds address Adobe-documented CEP 11 pain for exactly this
     layout: SameSite=Lax defaults breaking framed cookies, and site-isolation
     breaking iframe UI events inside panels.
+  - *Validation (v0.1.0, desktop Chromium):* `docs.google.com/…/preview`
+    renders inside the iframe — Google's own response (its "file not found"
+    page for a made-up id) framed fine, proving the headers permit embedding;
+    the `/edit` → `/preview` rewrite preserved the query string. Live checks
+    inside Premiere remain in [TESTING.md](../TESTING.md).
 - **Consequences:**
   - (+) Toolbar and zoom always available; one consistent UX for every site.
   - (+) Read-only preview mode also prevents accidental edits to source docs.

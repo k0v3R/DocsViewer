@@ -14,6 +14,7 @@
   --border:    #1a1a1a;   /* separators                            */
   --danger:    #e5804b;   /* notice text                           */
   --zoom:      1;         /* set by js/main.js: 0.25 .. 3           */
+  --zoom-fit:  1;         /* box sizing: 1 when zoomed in, 1/zoom out */
 }
 
 * { box-sizing: border-box; }
@@ -157,13 +158,16 @@ button svg { width: 15px; height: 15px; }
 }
 
 /*
-  Zoom model (ADR-0003): the iframe is scaled visually via transform, and the
-  wrapper's box is counter-scaled (100%/zoom) so the scroll container exposes
-  the full page instead of clipping it.
+  Zoom model (ADR-0003). Two directions, like desktop browser zoom:
+  - zoomed in  (--zoom-fit = 1):    box stays panel-sized; content just grows
+    visually, the scroll container pans the overflow. Paginated docs (Google
+    Docs /preview) keep their layout width, so text really gets bigger.
+  - zoomed out (--zoom-fit = 1/z): box is counter-widened; the document
+    reflows into the wider viewport and shows more content at a smaller size.
 */
 #zoomer {
-  width:  calc(100% / var(--zoom));
-  height: calc(100% / var(--zoom));
+  width:  calc(100% * var(--zoom-fit));
+  height: calc(100% * var(--zoom-fit));
   transform: scale(var(--zoom));
   transform-origin: 0 0;
 }

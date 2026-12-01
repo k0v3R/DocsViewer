@@ -114,19 +114,31 @@
   /*
     The empty state can be restored by history.back() past the first loaded
     document: the iframe then holds about:blank (same-origin, inspectable).
-    Real cross-origin loads (or refused frames -> CEF error pages) throw on
-    access, which means "content is there".
+    Real cross-origin loads (or refused frames -> CEF error pages) yield a
+    null contentDocument and/or throw on window.location access, which means
+    "content is there" (ADR-0002).
   */
   function syncEmptyState() {
-    try {
-      var doc = view.contentDocument;
-      var href = doc && doc.location ? doc.location.href : 'about:blank';
-      if (!currentUrl || !view.src || href === 'about:blank' || href === '') {
-        showEmpty(true);
-        return;
+    var blank = !currentUrl;
+    if (currentUrl) {
+      try {
+        var doc = view.contentDocument;
+        if (doc && doc.location) {
+          var href = doc.location.href;
+          blank = (href === 'about:blank' || href === '' || href === 'about:srcdoc');
+        } else {
+          try {
+            var winHref = view.contentWindow.location.href;   // SecurityError when cross-origin
+            blank = (winHref === 'about:blank' || winHref === '');
+          } catch (crossOrigin) {
+            blank = false;                                    // cross-origin: real content
+          }
+        }
+      } catch (e) {
+        blank = false;
       }
-    } catch (e) { /* cross-origin document: real content */ }
-    showEmpty(false);
+    }
+    showEmpty(blank);
   }
 
   function load(rawUrl) {
@@ -158,7 +170,11 @@
 
   function setZoom(value, save) {
     zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value / ZOOM_STEP) * ZOOM_STEP));
-    document.documentElement.style.setProperty('--zoom', String(zoom));
+    var root = document.documentElement.style;
+    root.setProperty('--zoom', String(zoom));
+    // Panel-sized box when zoomed in (no reflow, text grows); counter-widened
+    // box when zoomed out so the document reflows wider (ADR-0003).
+    root.setProperty('--zoom-fit', String(1 / Math.min(zoom, 1)));
     btnZoomLabel.textContent = Math.round(zoom * 100) + '%';
     if (save !== false) { store('zoom', zoom); }
   }
