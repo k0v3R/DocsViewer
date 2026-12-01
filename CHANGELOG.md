@@ -4,6 +4,51 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] — 2026-12-01
+
+The panel becomes a focused, read-only Google Docs reader
+([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md), superseding
+[ADR-0005](docs/adr/ADR-0005-open-host-policy.md)).
+
+### Changed
+- **Google Docs only**: links outside `docs.google.com` (all four doc types:
+  documents, spreadsheets, presentations, drawings) are rejected with an
+  explicit notice; the earlier open-host policy is withdrawn
+- **Read-only prime rule**: every accepted link is rewritten to its canonical
+  `…/preview` form (only `resourcekey` survives from the query) — the panel
+  cannot open an editable URL, by construction
+- The address bar is replaced while a document is open: type-colored Google
+  icon + **real document title** + **×** to close it (returns to the start
+  page)
+- **Control bar moved to the bottom** of the panel and simplified to
+  reload · zoom · open-in-browser; back/forward removed — previews are
+  single-page, recall between documents is the start page's job
+- Recents moved from the address-bar dropdown to the **start page**: a list of
+  document names (no URLs), most recent first, unpinned entries capped at 10
+
+### Added
+- **Document titles** resolved via Premiere's embedded Node runtime
+  (`cep_node`, CEP 12 = Node 17 — nothing to install): one unauthenticated GET
+  of the `/preview` page per opened document, `<title>` parsed (256 KB cap,
+  8 s timeout, ≤ 3 redirects), `- Google …` suffix stripped; fallback title
+  `Untitled document` ([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md))
+- **Pins** on every start-page entry: pinned documents never expire and always
+  sort to the top, regardless of the recents cap
+- Type-colored Google Docs icons (document blue, sheets green, slides yellow,
+  drawings red) in the doc bar and the start-page list
+- `--enable-nodejs` in the manifest (separate context, `cep_node` only) and
+  `disable-nodejs` on the viewer iframe — the remote Google page never gains
+  Node access ([ADR-0001](docs/adr/ADR-0001-no-external-browser-engine.md) amended)
+
+### Fixed
+- Start-page list ordering/cap are normalized on read as well as on write, so
+  the invariant holds no matter how the store was touched
+- **Cyrillic (non-Latin) titles were garbled**: the preview page was
+  accumulated as Latin-1 (`toString('binary')`), corrupting UTF-8. Response
+  bytes are now Buffer-concatenated and decoded as UTF-8; titles already
+  stored in the corrupted form are detected and re-fetched on the next
+  document open
+
 ## [0.1.0] — 2026-12-01
 
 First working version: a minimal web-viewer panel for Premiere Pro.
@@ -39,8 +84,11 @@ First working version: a minimal web-viewer panel for Premiere Pro.
   ([ADR-0003](docs/adr/ADR-0003-css-transform-zoom.md))
 - Recent-links dropdown (last 10 URLs, deduplicated, stored locally)
 - Back / forward via the joint session history (covers links clicked inside
-  the document), reload, and an "Open in default browser" escape hatch for
-  sites that refuse embedding
+  the document), reload, a **Home** button for the start page (the previous
+  document stays reachable via Back), and an "Open in default browser" escape
+  hatch for sites that refuse embedding
+- Open host policy: any http(s) link loads; per-site URL transforms are added
+  on demand only ([ADR-0005](docs/adr/ADR-0005-open-host-policy.md))
 - Panel theming that matches the Premiere appearance via `appSkinColor`,
   including live re-theming on appearance change
 - State persistence (last URL, zoom, recents) across panel reopenings

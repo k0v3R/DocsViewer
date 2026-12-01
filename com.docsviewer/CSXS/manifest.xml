@@ -4,13 +4,13 @@
   See docs/SPEC.md and docs/ARCHITECTURE.md for the design behind this manifest.
 -->
 <ExtensionManifest ExtensionBundleId="com.docsviewer"
-                   ExtensionBundleVersion="0.1.0"
+                   ExtensionBundleVersion="0.1.1"
                    ExtensionBundleName="Docs Viewer"
                    Version="5.0"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
   <ExtensionList>
-    <Extension Id="com.docsviewer.panel" Version="0.1.0"/>
+    <Extension Id="com.docsviewer.panel" Version="0.1.1"/>
   </ExtensionList>
 
   <ExecutionEnvironment>
@@ -38,11 +38,16 @@
             (NetworkService keeps CEP 10 backward compatibility);
             disable-site-isolation-trials avoids the cross-site iframe UI glitches
             (tabbing, hover, clipboard) reported as CEP 11 Issue 2.
-            Node.js is deliberately not enabled here (no enable-nodejs parameter; ADR-0001).
+            enable-nodejs turns on Premiere's embedded Node runtime for the panel
+            (separate context: the panel sees it only as cep_node, no bare global
+            require, and no mixed-context) - used solely to fetch document titles
+            (ADR-0006). The viewer iframe carries the disable-nodejs attribute, so
+            the remote Google page never gains Node access.
           -->
           <CEFCommandLine>
             <Parameter>--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure,NetworkService</Parameter>
             <Parameter>--disable-site-isolation-trials</Parameter>
+            <Parameter>--enable-nodejs</Parameter>
           </CEFCommandLine>
         </Resources>
         <Lifecycle>

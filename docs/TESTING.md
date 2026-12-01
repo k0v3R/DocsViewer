@@ -10,72 +10,86 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       `%APPDATA%\Adobe\CEP\extensions\com.docsviewer\` (`CSXS\manifest.xml`,
       `index.html`, `js\`, `css\`, `.debug`)
 - [ ] After restarting Premiere Pro: **Window → Extensions → Docs Viewer**
-      opens the panel; toolbar renders, viewer area shows the empty state
+      opens the panel; the start page shows the hint and an empty
+      "No documents yet." list
+- [ ] Visual: the start page does **not** cover the toolbars — the address row
+      (input + Go) stays on top; the **bottom bar** (reload · zoom ·
+      open-in-browser) sits below the viewer; with a document open only the
+      doc bar (icon + title + ×) replaces the address row
 
-## 1. Opening & viewing (R1)
+## 1. Google-Docs-only pipeline (R1, R2)
+
 - [ ] Paste a **public Google Doc** link (`…/document/d/<id>/edit?usp=sharing`,
       doc shared as *anyone with the link → viewer*), press **Enter** → the
-      document renders; the address bar now shows the `/preview` URL
+      document renders in its read-only preview; no editing controls anywhere
+- [ ] The address field is replaced by the **document bar**: type-colored icon
+      + document title + **×**
 - [ ] Paste the same doc's `/preview` URL directly → same result
-- [ ] Paste a **Yandex Docs / Yandex 360 public link** → renders
-      *(if it shows "refused to connect", record it — that is the site's
-      framing policy, not a bug; see §3 and SPEC §4)*
-- [ ] Paste a plain site, e.g. `https://example.com` → renders
-- [ ] Type `example.com` (no scheme) → loads `https://example.com`
-- [ ] Paste `ftp://example.com` and `javascript:alert(1)` → inline notice,
-      nothing loads
-- [ ] After closing and reopening the panel (and PPRO) → the last document
-      reopens automatically
+- [ ] Links of all four types open: document, spreadsheets (`…/spreadsheets/d/…`),
+      presentation, drawings — each icon in its Google color
+- [ ] Paste a **non-Google link** (`example.com`, `https://evil.example.com/document/d/X/edit`)
+      → inline notice *Only Google Docs links…*, nothing loads
+- [ ] Paste a Google link of a foreign service (`mail.google.com`, Google Forms)
+      → same rejection
+- [ ] A link with `resourcekey` loads correctly (the param survives); `usp`/junk
+      params are dropped from the canonical URL
 
-## 2. Zoom (R2)
+## 2. Titles (R3) — Premiere only (uses embedded Node)
 
-- [ ] `+` / `−` buttons change zoom in 25 % steps; the label shows 25 %–300 %;
-      values clamp at both ends
-- [ ] At 200 %: page is larger **and scrollable to the bottom-right** (not
-      clipped) — this validates the `100%/zoom` sizing
-- [ ] `100 %` button resets
-- [ ] Keyboard: focus the address bar, `Ctrl` `=` zooms in, `Ctrl` `−` zooms
-      out, `Ctrl` `0` resets *(after clicking inside the document, keyboard zoom
-      stops working — expected, use buttons)*
-- [ ] Zoom persists: set 150 %, reopen panel → still 150 %
+- [ ] Open a link-shared document → after a moment the doc bar and the start
+      page show the **real file name** (not "Untitled document")
+- [ ] A document with a **Cyrillic name** shows it correctly (no `Ð¡Ñ…`
+      garbage); previously garbled entries heal on the next open of that doc
+- [ ] If a title fails to resolve (offline, private doc), the entry keeps
+      `Untitled document` and the panel works fine
 
-## 3. Refused-embed fallback (R5)
+## 3. Read-only prime rule (R2)
 
-- [ ] Paste a known frame-blocked URL, e.g. `https://x.com` or
-      `https://www.google.com` → CEF's "refused to connect" appears inside the
-      viewer (this is the site's policy)
-- [ ] **Open in browser** button opens that URL in the default browser
-- [ ] A Google Doc *not* shared publicly (login-gated) → does not render;
-      the empty-state hint is visible explaining what to do
+- [ ] Open the same document in a normal browser and edit it there → the
+      panel's preview shows the change (read-only mirror), but there is no way
+      to edit from the panel itself
+- [ ] Confirm the loaded URL is always `…/preview` (via `http://localhost:8098`
+      DevTools: `view.src`), never `/edit`
 
-## 4. Recents (N1)
+## 4. Start page: recents & pins (R4)
 
-- [ ] Open 3 different URLs, click **▾** next to the address bar → the 3 URLs
-      listed, most recent first, no duplicates
-- [ ] Pick one from the list → it loads
-- [ ] Open 11 URLs → the list holds 10 (oldest dropped)
+- [ ] **×** in the doc bar returns to the start page; the list shows the
+      documents opened so far — **names with icons**, no URLs
+- [ ] Open 12+ documents → unpinned entries hold at 10 (oldest dropped)
+- [ ] **Pin** two entries → they stay on top; open more docs until unpinned
+      roll over → pinned ones remain
+- [ ] Visual: a **divider line** separates the pinned block from the rest of
+      the list (absent when nothing is pinned)
+- [ ] **Unpin** → the entry returns to normal recency order and can be dropped
+      by the cap again
+- [ ] Pins survive panel reopen and Premiere restart
+- [ ] Clicking a row opens that document
 
-## 5. Navigation (N2)
+## 5. Resume (N1)
 
-- [ ] Open doc A, then doc B → **back** returns to A, **forward** returns to B
-- [ ] Clicking a link **inside** an embedded page, then **back** returns to the
-      previous page (joint session history works)
+- [ ] Close Premiere with a document open → reopen → the same document resumes;
+      close it with **×** first → the panel resumes to the start page instead
+- [ ] Bottom bar: **reload** re-opens the current document, **open in browser**
+      opens its canonical `/preview` URL in the default browser
 
-## 6. Theming (N3)
+## 6. Zoom (R5)
 
-- [ ] Panel colors match the current Premiere theme (dark by default);
-      switching Premiere appearance (Edit → Preferences → Appearance) and
-      reopening the panel updates the colors
-- [ ] All toolbar icons legible in both dark and the lightest theme
+- [ ] `+` / `−` buttons change zoom in 25 % steps (25 %–300 %, clamped)
+- [ ] At 200 %: page is larger **and scrollable to the bottom-right** (not clipped)
+- [ ] `100 %` button resets; zoom persists across panel reopen
+- [ ] Keyboard: focus the address bar, `Ctrl` `=` / `−` / `0` work *(after
+      clicking inside the document, keyboard zoom stops — expected; use buttons)*
 
 ## 7. Developer checks
 
 - [ ] With PPRO running and the panel open, open `http://localhost:8098` in
       desktop Chrome → the panel appears in the inspect list → **no console
       errors** on load, on navigation, on zoom
-- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-<version>.zxp`,
-      passes the script's `-verify` check, and unpacks as a valid ZIP with the
-      same files
+- [ ] In DevTools console: `window.cep_node` exists; the viewer iframe does NOT
+      expose Node (`document.getElementById('view').contentWindow.cep_node` is
+      inaccessible/undefined — `disable-nodejs` works)
+- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-0.1.1.zxp`, passes the
+      script's `-verify` check, and unpacks as a valid ZIP with the same files
 
 ## 8. Matrix note
 

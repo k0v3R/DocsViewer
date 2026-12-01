@@ -3,35 +3,56 @@
 <head>
   <meta charset="utf-8">
   <title>Docs Viewer</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=016">
 </head>
 <body>
   <div id="app">
 
-    <!-- Row 1: address bar -->
+    <!-- Row 1, home mode: address bar -->
     <div class="toolbar" id="address-row">
       <input id="address" type="text" spellcheck="false"
-             placeholder="Paste a public document link…"
+             placeholder="Paste a Google Docs link…"
              autocomplete="off">
-      <button id="btn-recents" type="button" title="Recent links"
-              aria-label="Recent links" aria-haspopup="listbox"
-              aria-expanded="false">&#9662;</button>
       <button id="btn-go" type="button" title="Open (Enter)"
               aria-label="Open">Go</button>
     </div>
 
-    <!-- Recents dropdown -->
-    <div id="recents" class="dropdown hidden" role="listbox"
-         aria-label="Recent links"></div>
+    <!-- Row 1, document mode: title + close (SPEC §3.3) -->
+    <div class="toolbar hidden" id="doc-bar">
+      <span id="doc-icon" aria-hidden="true"></span>
+      <div id="doc-title"></div>
+      <button id="btn-close-doc" type="button" title="Close document"
+              aria-label="Close document">
+        <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
 
-    <!-- Row 2: navigation + zoom -->
+    <!-- Inline status line for notices (non-Google links, etc.) -->
+    <div id="notice" class="hidden"></div>
+
+    <!-- Viewer (disable-nodejs: the remote page never gets Node access).
+         The start page lives INSIDE the viewport: it is absolutely positioned
+         and must only ever cover the viewer area, not the toolbars. -->
+    <div id="viewport">
+      <div id="home" class="home-panel">
+        <div id="doc-list" role="list" aria-label="Recent documents"></div>
+        <div class="home-hint">
+          <p><strong>Paste a Google Docs link above and press Enter</strong></p>
+          <p>Documents open in a <em>read-only preview</em> &mdash; nothing can be
+             edited from the panel.</p>
+          <p class="dim">All Google Docs types work: documents, spreadsheets,
+             presentations, drawings.<br>
+             Links must be shared as
+             <em>&ldquo;anyone with the link&rdquo;</em>.</p>
+        </div>
+      </div>
+      <div id="zoomer">
+        <iframe id="view" title="Document" tabindex="-1" disable-nodejs></iframe>
+      </div>
+    </div>
+
+    <!-- Bottom bar: reload (left) · zoom (center) · open in browser (right) -->
     <div class="toolbar" id="controls-row">
-      <button id="btn-back" type="button" title="Back" aria-label="Back">
-        <svg viewBox="0 0 16 16"><path d="M10.5 3 5.5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="btn-forward" type="button" title="Forward" aria-label="Forward">
-        <svg viewBox="0 0 16 16"><path d="M5.5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
       <button id="btn-reload" type="button" title="Reload" aria-label="Reload">
         <svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5V6h-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -53,30 +74,8 @@
       </button>
     </div>
 
-    <!-- Inline status line for notices (bad scheme, etc.) -->
-    <div id="notice" class="hidden"></div>
-
-    <!-- Viewer -->
-    <div id="viewport">
-      <div id="empty" class="empty-state">
-        <div class="empty-icon">
-          <svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M14 2v5h5M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        </div>
-        <p><strong>Paste a public link above and press Enter</strong></p>
-        <p>Google&nbsp;Docs and Yandex&nbsp;Docs work best when the document is
-           shared as <em>&ldquo;anyone with the link&rdquo;</em>.</p>
-        <p class="dim">Google Docs <code>/edit</code> links are converted to the
-           embeddable <code>/preview</code> form automatically.</p>
-        <p class="dim">A blank page usually means the site refuses embedding
-           &mdash; use <em>Open in default browser</em> then.</p>
-      </div>
-      <div id="zoomer">
-        <iframe id="view" title="Document" tabindex="-1"></iframe>
-      </div>
-    </div>
-
   </div>
   <script src="js/CSInterface.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/main.js?v=016"></script>
 </body>
 </html>

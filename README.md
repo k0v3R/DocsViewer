@@ -1,17 +1,20 @@
 # Docs Viewer
 
-A minimal **CEP panel for Adobe Premiere Pro** that acts as a lightweight web viewer:
-paste a public **Google Docs** or **Yandex Docs** link and read it right inside the
-editing UI — no window switching, no Node.js, no build step.
+A minimal **CEP panel for Adobe Premiere Pro** that is a focused, **read-only
+Google Docs reader**: paste a public Google Docs link and read the document
+right inside the editing UI — no window switching, no setup.
 
 ```
 ┌────────────────────────────────────────┐
-│ ◀ ▶ ↻  [ https://docs.google.com/… ▾] ─│  toolbar: nav · address · recents
-│                         🔍− 100% 🔍+  ⇱ │           zoom · open in browser
+│ [ 📄 Shot list v2 ................ × ] │  doc open: title + close
 ├────────────────────────────────────────┤
+│  Recent documents                      │  start page: recent docs (names)
+│  📄 Shot list v2               📌      │  — pins stay on top, last 10 kept
+│  📗 Budget 2026                📌      │
 │                                        │
-│           embedded document            │
-│                                        │
+│  Paste a Google Docs link above…       │
+├────────────────────────────────────────┤
+│ ↻        🔍− 100% 🔍+            ⇱ ⧉  │  bottom bar: reload · zoom · browser
 └────────────────────────────────────────┘
 ```
 
@@ -19,19 +22,30 @@ editing UI — no window switching, no Node.js, no build step.
 
 Editing with a script, brief or shot-list open in a browser tab means constant
 alt-tabbing. This panel puts the document *inside* Premiere, docked next to the
-timeline or the project panel, with just enough features: **open, view, zoom**.
+timeline or the project panel. The prime rule: **documents are read-only
+here** — every link is loaded in Google's read-only `/preview` form, so
+nothing can be edited from the panel.
 
 ## Features
 
-- **Open & view** public links (Google Docs, Yandex Docs, any site that allows embedding)
-- **Automatic Google Docs conversion**: `/edit` links are transparently converted to the
-  embeddable `/preview` form (read-only mode, keeps `resourcekey` query intact)
+- **Google Docs only, read-only by construction** — any docs.google.com link
+  (`/edit`, `/view`, …) is rewritten to the canonical `/preview` form; other
+  hosts are rejected ([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md))
+- **All four doc types** — documents, spreadsheets, presentations, drawings,
+  each with its Google-colored icon
+- **Real document titles** — resolved via Premiere's built-in Node runtime
+  (nothing to install); the title replaces the address bar, **×** closes the
+  document
+- **Start page with recent documents** — names, last 10, plus **pins** that
+  never expire and always stay on top
 - **Page zoom** 25 %–300 % — buttons, keyboard (`Ctrl` `=` / `−` / `0`), persists between sessions
-- **Recent links** dropdown (last 10 URLs, stored locally)
-- **Back / forward** navigation covering both typed URLs and links clicked inside the document
-- **Premiere look**: panel colors auto-match the host theme (dark by default)
-- **"Open in browser"** fallback button for sites that refuse to be embedded
-- Zero runtime dependencies: pure HTML/CSS/JS on CEP's built-in Chromium (CEF)
+- **Compact bottom bar** — reload · zoom · open in browser (no back/forward:
+  previews are single-page, recall is the start page's job)
+- **Premiere look, uniform surfaces** — panel colors auto-match the host
+  theme, and all surfaces share one background
+  ([ADR-0007](docs/adr/ADR-0007-uniform-surface-palette.md))
+- **"Open in browser"** fallback button
+- Zero external dependencies: pure HTML/CSS/JS on CEP's built-in Chromium
 
 ## Quick start (local, unsigned)
 
@@ -52,11 +66,24 @@ To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 ## Usage
 
 1. Copy a link to a document shared as *"anyone with the link can view"*.
-2. Paste it into the address bar, press **Enter** / **Go**.
+2. Paste it on the start page, press **Enter** / **Go** — the address field
+   becomes the document title; **×** (or the home button) closes it.
 3. Zoom with `−` / `+` buttons or `Ctrl` `=` / `−` / `0`; click the percentage to reset to 100 %.
+4. Pin the documents you always need — they stay on the start page no matter
+   how many others you open.
 
-> Google Docs are converted to `/preview` automatically — the document must be
-> link-shared for this to work. Login-required documents are out of scope by design.
+> Only Google Docs links are supported (all four doc types). Documents must be
+> link-shared; login-required documents are out of scope by design — and the
+> panel never opens an editable URL, only Google's read-only `/preview`.
+
+## Known limitations
+
+- Sites other than Google Docs are rejected by design
+  ([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md))
+- Documents render in Google's read-only preview — formatting is close to, but
+  not identical to, the full editor
+- Keyboard zoom shortcuts work while the panel UI has focus; after clicking
+  inside the document use the toolbar buttons
 
 ## Documentation
 
@@ -76,24 +103,11 @@ To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 │   ├── CSXS/manifest.xml  # CEP extension manifest (panel registration)
 │   ├── .debug             # remote-debugging ports (Chrome DevTools)
 │   ├── index.html         # panel UI
-│   ├── css/style.css      # dark theme, matches host via appSkinColor
+│   ├── css/style.css      # host-matched theme, uniform surfaces
 │   └── js/                # CSInterface.js (Adobe API) + main.js (all logic)
 ├── scripts/               # install / uninstall / ZXP build (PowerShell)
 └── docs/                  # documentation set
 ```
-
-## Known limitations
-
-- A site can refuse to be framed by its own `X-Frame-Options` / CSP headers —
-  this is the site's policy, not a panel bug. The panel cannot detect it
-  programmatically (cross-origin), so a blank viewer usually means "blocked":
-  use the **Open in browser** button.
-- No site login inside the panel (out of scope by design; Google's login page
-  blocks embedding anyway).
-- Keyboard zoom shortcuts work while the panel UI has focus; after clicking
-  inside the document use the toolbar buttons.
-- Yandex Docs embeddability is not guaranteed by their headers — verified
-  empirically, see [docs/TESTING.md](docs/TESTING.md).
 
 ## References
 

@@ -1,23 +1,27 @@
 /*
   Docs Viewer panel styles.
-  Palette is driven by CSS custom properties so js/main.js can re-skin
-  the panel to the host theme (see applyHostTheme(), SPEC §3.7).
+  Palette is driven by CSS custom properties and re-skinned at runtime by
+  js/main.js (applyHostTheme(), SPEC §3.7) to match the host theme. All
+  surfaces share ONE background — the panel background (ADR-0007).
 */
 
 :root {
-  --bg:        #232323;   /* panel / viewer background            */
-  --bg-toolbar:#2b2b2b;   /* toolbar strips                        */
-  --bg-input:  #1d1d1d;   /* address input                         */
+  --bg:        #232323;   /* panel / viewer background                        */
+  --bg-toolbar:#232323;   /* toolbar strips — same as --bg (uniform surfaces) */
+  --bg-input:  #000000;   /* address input: black inset (ADR-0007)            */
   --fg:        #d0d0d0;   /* primary text / icon color             */
   --fg-dim:    #8f8f8f;   /* secondary text                        */
   --accent:    #2d8ceb;   /* focus / active highlights (Premiere blue) */
-  --border:    #1a1a1a;   /* separators                            */
+  --border:    #0e0e0e;   /* separators — fixed, NOT host-themed (ADR-0007) */
   --danger:    #e5804b;   /* notice text                           */
   --zoom:      1;         /* set by js/main.js: 0.25 .. 3           */
   --zoom-fit:  1;         /* box sizing: 1 when zoomed in, 1/zoom out */
 }
 
 * { box-sizing: border-box; }
+
+/* Utility: element fully hidden (toolbars swap via this class). */
+.hidden { display: none !important; }
 
 html, body {
   height: 100%;
@@ -46,7 +50,11 @@ html, body {
   border-bottom: 1px solid var(--border);
 }
 
-#controls-row { flex-wrap: wrap; }
+/* The controls bar sits at the BOTTOM of the panel: separator on top. */
+#controls-row {
+  border-bottom: 0;
+  border-top: 1px solid var(--border);
+}
 
 .spacer { flex: 1; }
 
@@ -55,7 +63,7 @@ html, body {
   min-width: 60px;
   height: 24px;
   padding: 0 7px;
-  color: var(--fg);
+  color: #d0d0d0;   /* fixed: the input is always a dark inset, even on light host themes */
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 3px;
@@ -87,10 +95,7 @@ button:focus   { outline: none; border-color: var(--accent); }
 
 button svg { width: 15px; height: 15px; }
 
-#btn-go, #btn-recents {
-  width: auto;
-  padding: 0 8px;
-}
+#btn-go { width: auto; padding: 0 8px; }
 
 #btn-zoom-label {
   width: auto;
@@ -101,38 +106,26 @@ button svg { width: 15px; height: 15px; }
   letter-spacing: 0.02em;
 }
 
-/* -------------------------------------------------------------- recents dropdown */
+/* ------------------------------------------------------- document bar (row 1 in doc mode) */
 
-#recents {
-  position: fixed;          /* coordinates set from js/main.js on open  */
-  z-index: 50;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 3px;
-  background: var(--bg-toolbar);
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+#doc-bar.hidden { display: none; }
+
+#doc-icon {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 2px;
 }
 
-#recents.hidden { display: none; }
+#doc-icon svg { width: 16px; height: 16px; }
 
-#recents .item {
-  display: block;
+#doc-title {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  padding: 4px 7px;
   white-space: nowrap;
   text-overflow: ellipsis;
-  border-radius: 2px;
-  cursor: default;
+  font-weight: 600;
   user-select: none;
-}
-
-#recents .item:hover { background: var(--accent); color: #fff; }
-
-#recents .empty-note {
-  padding: 6px 8px;
-  color: var(--fg-dim);
 }
 
 /* ------------------------------------------------------------------ notice */
@@ -146,6 +139,95 @@ button svg { width: 15px; height: 15px; }
 }
 
 #notice.hidden { display: none; }
+
+/* ------------------------------------------------------------- start page */
+
+.home-panel {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  padding: 14px 10px;
+  background: var(--bg);
+}
+
+.home-panel.hidden { display: none; }
+
+#doc-list { margin-bottom: 10px; }
+
+.home-empty {
+  padding: 8px 6px;
+  color: var(--fg-dim);
+}
+
+.doc-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 3px;
+  cursor: default;
+  user-select: none;
+}
+
+.doc-row:hover { background: rgba(255, 255, 255, 0.06); }
+
+.row-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.row-icon svg { width: 16px; height: 16px; }
+
+.row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pin-btn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--fg-dim);
+}
+
+.pin-btn svg { width: 13px; height: 13px; }
+
+.pin-btn svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+
+.pin-btn.pinned { color: var(--accent); }
+
+.pin-btn.pinned svg path {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Divider between the pinned block and the rest of the list (SPEC §3.6) */
+.doc-list-divider {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--fg-dim);
+  opacity: 0.45;
+}
+
+.home-hint {
+  padding: 10px 6px;
+  color: var(--fg-dim);
+  text-align: center;
+  font-size: 11px;
+}
+
+.home-hint p { margin: 5px 0; }
+.home-hint strong { color: var(--fg); font-weight: 600; }
 
 /* ------------------------------------------------------------------ viewer */
 
@@ -179,35 +261,6 @@ button svg { width: 15px; height: 15px; }
   height: 100%;
   border: 0;
   background: #fff;
-}
-
-/* ------------------------------------------------------------- empty state */
-
-.empty-state {
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  padding: 26px 18px;
-  text-align: center;
-  color: var(--fg-dim);
-}
-
-.empty-state.hidden { display: none; }
-
-.empty-state .empty-icon svg {
-  width: 34px;
-  height: 34px;
-  color: var(--fg-dim);
-  opacity: 0.7;
-}
-
-.empty-state p { margin: 6px 0; }
-.empty-state strong { color: var(--fg); font-weight: 600; }
-.empty-state .dim { font-size: 11px; }
-.empty-state code {
-  padding: 0 3px;
-  background: rgba(255, 255, 255, 0.07);
-  border-radius: 2px;
-  font: 10px/1.6 Consolas, "Courier New", monospace;
 }
 
 /* ----------------------------------------------------------------- scrollbars (WebKit) */

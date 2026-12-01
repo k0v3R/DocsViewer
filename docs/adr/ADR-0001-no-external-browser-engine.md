@@ -1,6 +1,11 @@
 # ADR-0001: No external browser engine — build on CEP's built-in CEF
 
-- **Status:** Accepted (2026-12-01)
+- **Status:** Accepted (2026-12-01) · Amended same day (see below)
+- **Amendment (ADR-0006):** the extension now enables Premiere's **embedded** Node runtime
+  (`--enable-nodejs`, separate context, viewer iframe `disable-nodejs`) to resolve document
+  titles. The decision below still stands in everything essential: no *external* engine, no
+  bundler, no npm, no third-party binaries — the Node that ships inside Premiere is part of
+  the host platform, exactly like CEF itself.
 - **Context:** The panel's core job is rendering web documents inside Premiere. A standalone engine could be bundled (CEF offscreen, WebView2 via node module, Electron-style npm packages), or the host's own runtime could be used.
 - **Decision:** Use the CEP runtime's embedded Chromium (CEF) as-is. The extension is plain HTML/CSS/JS loaded from disk: an `<iframe>` for the remote document, `window.cep` / CSInterface for the few CEP APIs needed. **No Node.js integration** (`--enable-nodejs` deliberately absent), no bundler, no npm, no third-party binaries.
 - **Rationale:**

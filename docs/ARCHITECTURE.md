@@ -14,17 +14,22 @@ browser, the **Chromium Embedded Framework (CEF)**. Premiere Pro ships:
 | 15.4 (2021) | 11 / 11.1 | 88 | 14 |
 | 22–25 | 12 | 99 | 17 |
 
-Docs Viewer deliberately uses **none of the Node.js integration**: the
-extension is plain HTML/CSS/JS loaded from disk. That makes it as lightweight
-as a CEP panel can be and immune to Node/CEF version churn.
+The extension is plain HTML/CSS/JS loaded from disk — no bundler, no npm, no
+third-party binaries. Since 0.1.1 the panel **uses Premiere's embedded Node
+runtime** (`--enable-nodejs`) for exactly one job: fetching document titles
+([ADR-0006](adr/ADR-0006-google-docs-only-and-readonly.md)). It is exposed in
+a *separate context*: the panel sees it only as `window.cep_node` (never a bare
+global `require`), and the viewer iframe carries the `disable-nodejs`
+attribute, so the remote Google page has no Node access at all.
 
 ```
 Premiere Pro
-└── CEP runtime (CEF / Chromium)
+└── CEP runtime (CEF / Chromium + embedded Node)
     └── panel window  =  index.html
         ├── js/main.js        panel logic (vanilla ES2017)
-        ├── js/CSInterface.js Adobe's official API wrapper
-        └── <iframe>         the embedded document (cross-origin)
+        ├── js/CSInterface.js Adobe's official API wrapper (theming)
+        ├── cep_node          embedded Node (title fetch only)
+        └── <iframe disable-nodejs>   the embedded document (cross-origin)
 ```
 
 ## 2. Extension anatomy
@@ -39,14 +44,16 @@ manifest covers all target hosts). Includes:
 <CEFCommandLine>
   <Parameter>--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure,NetworkService</Parameter>
   <Parameter>--disable-site-isolation-trials</Parameter>
+  <Parameter>--enable-nodejs</Parameter>
 </CEFCommandLine>
 ```
 
-Both parameters are **Adobe-documented workarounds** for cross-site iframes
-(CEP 11.x cookbook & Issues): the first restores pre-CEP-11 SameSite cookie
-behavior so embedded sites keep working cookies; the second avoids the UI
-glitches site isolation causes for cross-origin iframes in panels. No
-`--enable-nodejs` — Node stays off.
+The first two are **Adobe-documented workarounds** for cross-site iframes
+(CEP 11.x cookbook & Issues): SameSite cookie behavior restoration and
+site-isolation UI-glitch avoidance. `--enable-nodejs` activates the embedded
+Node runtime (separate context; deliberately **no** `--mixed-context` — a bare
+global `require` must never appear, and the iframe's `disable-nodejs` keeps
+the remote page away from Node entirely).
 
 ### 2.2 `.debug`
 Maps the extension to a Chrome DevTools remote-debugging port
@@ -57,53 +64,60 @@ primary way to diagnose embed/CSP/console issues (see
 [TESTING.md](TESTING.md)).
 
 ### 2.3 `index.html` + `css/style.css`
-One screen, no framework:
+One screen, no framework. Toolbar row 1 has two modes; the start page replaces
+the viewer:
 
 ```
 #app (column flex)
-├── #toolbar (row 1)  back · forward · reload · address input · recents(▾) · Go
-│                    (row 2)  zoom− · zoom label · zoom+ · open-in-browser
-└── #viewport (scroll container)
-    └── #zoomer   ← width/height = 100%/zoom, transform: scale(zoom)
-        └── <iframe>
-└── #notice       inline status line (scheme errors, hints)
+├── #address-row (row 1, home mode)   address input · Go
+├── #doc-bar     (row 1, doc mode)    type icon · document title · × (close)
+├── #notice                           inline status line (rejected links)
+├── #viewport (scroll container)
+│   ├── #home    (start page)         #doc-list rows (icon · name · pin) · hint
+│   └── #zoomer  ← transform: scale(--zoom), box = 100% * --zoom-fit
+│       └── <iframe disable-nodejs>
+└── #controls-row (bottom bar)        reload · zoom−/label/zoom+ · open-in-browser
 ```
 
-Theming: CSS custom properties (`--bg`, `--fg`, `--accent`, …). Defaults are
-Premiere-dark; `js/main.js` overrides them from
-`CSInterface.getHostEnvironment().appSkinColor` (relative luminance check for
-icon color).
+Theming: CSS custom properties (`--bg`, `--fg`, `--accent`, …) re-skinned by
+`js/main.js` from `CSInterface.getHostEnvironment().appSkinInfo` — **uniform
+surfaces**: input, toolbars and page share one host-matched background
+([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)); text/dim/border tones
+derive from the skin's luminance.
 
 ### 2.4 `js/main.js`
-Single vanilla ES2017 module (~350 lines), no dependencies. Areas:
+Single vanilla ES2017 module, no dependencies. Areas:
 
 | Area | Notes |
 |---|---|
-| URL pipeline | `normalizeUrl()` (scheme whitelist) → `transformUrl()` (Google `/preview` rewrite) → `load()` |
-| Zoom | `setZoom(z)` writes the `--zoom` CSS var; range 25–300 %, persisted |
-| Navigation | `window.history.back()/forward()` — joint session history covers in-iframe link clicks |
-| Recents | localStorage (`docsviewer.*` keys), cap 10, dedupe |
+| URL pipeline | `parseGoogleDoc()` — docs.google.com only, extracts `<type>/<id>`, builds the canonical read-only `/preview` URL (only `resourcekey` survives); rejects everything else |
+| Docs store | `getDocs/persistDocs/normalizeDocs` — entries `{id, type, title, url, pinned, openedAt}`; pinned first, most-recent rest, unpinned capped at 10 |
+| Session stack | `historyStack`/`histPos` — kept internally so reload and open-in-browser always reference the document on screen |
+| Title fetch | `fetchDocTitle()` — `cep_node.require('https')` GET of the preview page, `<title>` extraction (256 KB cap, 8 s timeout, ≤ 3 redirects), entity decoding, `- Google …` suffix strip |
+| Zoom | `setZoom(z)` writes the `--zoom`/`--zoom-fit` CSS vars; range 25–300 %, persisted |
 | Fallback | `cep.util.openURLInDefaultBrowser(url)` |
-| Theming | `applyHostTheme()` via CSInterface |
+| Theming | `applyHostTheme()` via CSInterface — uniform surfaces, live on `ThemeColorChanged` |
 
 `CSInterface.js` is Adobe's wrapper over the CEP runtime's `window.cep` /
-`window.__adobe_cep__` objects, used only for theming here.
+`window.__adobe_cep__` objects, used for theming here.
 
 ## 3. The embedding model (core design)
 
-The document renders in an `<iframe>` while our own page keeps the toolbar —
-that is what makes zoom and the address bar possible at all. Consequences:
+The document renders in an `<iframe>` while our own page keeps the UI — that
+is what makes the doc bar, zoom and the start page possible at all. Consequences:
 
 1. **Only the remote site's policy decides embeddability.** Since CEP 11.1 CEF
    enforces `X-Frame-Options`/CSP `frame-ancestors` strictly; the panel's own
-   code cannot bypass a site that refuses framing.
+   code cannot bypass a site that refuses framing (Google's `/preview` allows
+   it — that is the supported form, ADR-0002).
 2. **Cross-origin means opaque.** The panel cannot read the iframe's document,
-   detect load failure, or count history entries. Hence: always-enabled back/
-   forward buttons, an empty-state hint about refused embeds, and an always-
-   visible "Open in browser" escape hatch.
-3. **Google Docs** refuse `/edit` framing; public `/preview` URLs are the
-   supported embed form, so `/edit|/view|/copy` links are rewritten
-   automatically (ADR-0002).
+   detect load failure, or observe its history. Consequences: the panel keeps
+   its own session stack (back/forward), resolves titles via an out-of-band
+   Node GET (ADR-0006), and offers an always-visible **Open in browser**
+   escape hatch.
+3. **View-only by construction.** Only canonical `/preview` URLs are ever
+   assigned to the frame — there is no code path that could open an editable
+   document (ADR-0006 prime rule).
 
 ## 4. The zoom model
 
@@ -134,12 +148,15 @@ All state is in the extension's CEP localStorage profile (per-user, on disk):
 
 | Key | Content |
 |---|---|
-| `docsviewer.lastUrl` | URL restored on next open |
+| `docsviewer.docs` | JSON array of document entries `{id, type, title, url, pinned, openedAt}`; pinned first, most-recent rest, unpinned capped at 10 |
+| `docsviewer.lastDoc` | id of the document to resume on panel open (cleared by ×/Home) |
 | `docsviewer.zoom` | last zoom factor |
-| `docsviewer.recents` | JSON array of ≤ 10 URLs |
 
-No network calls are made by the panel itself; only iframe navigations hit the
-network.
+(The pre-0.1.1 `recents`/`lastUrl` keys are removed on startup.)
+
+Network activity: rendering a document is its normal browser request to
+Google; the panel itself performs exactly one extra request per opened
+document — the unauthenticated title fetch (§2.4). No cookies, no credentials.
 
 ## 6. Distribution model
 
@@ -167,3 +184,4 @@ requires a certificate (self-signed is fine for personal use).
   same build loads across PPRO 14.4 → 25.x.
 - CEF 9/10 ignore the newer CEFCommandLine parameters harmlessly; CEP 11.1+
   requires them for best iframe behavior.
+- `disable-nodejs` on the viewer iframe is honored since CEP 10 (cookbook).
