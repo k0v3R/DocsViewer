@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  CepWebBrowser — minimal web-viewer panel for Adobe Premiere Pro.
+  See docs/SPEC.md and docs/ARCHITECTURE.md for the design behind this manifest.
+-->
+<ExtensionManifest ExtensionBundleId="com.k0v3r.cepwebbrowser"
+                   ExtensionBundleVersion="0.1.0"
+                   ExtensionBundleName="CepWebBrowser"
+                   Version="5.0"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+
+  <ExtensionList>
+    <Extension Id="com.k0v3r.cepwebbrowser.panel" Version="0.1.0"/>
+  </ExtensionList>
+
+  <ExecutionEnvironment>
+    <HostList>
+      <!-- Premiere Pro 2020 (14.4, CEP 10) through current releases (CEP 12) -->
+      <Host Name="PPRO" Version="[14.4,99.9]"/>
+    </HostList>
+    <LocaleList>
+      <Locale Code="All"/>
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="6.0"/>
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+
+  <DispatchInfoList>
+    <Extension Id="com.k0v3r.cepwebbrowser.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+          <!--
+            Cross-site iframe workarounds documented by Adobe (CEP 11.x cookbook / Issues):
+            - SameSite flags restore pre-CEP-11 cookie behavior for embedded sites
+              (NetworkService needed for CEP 10 backward compatibility).
+            - --disable-site-isolation-trials avoids the cross-site iframe UI glitches
+              (tabbing, hover, clipboard) reported as CEP 11 Issue 2.
+            No --enable-nodejs: the extension deliberately runs without Node.js (ADR-0001).
+          -->
+          <CEFCommandLine>
+            <Parameter>--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure,NetworkService</Parameter>
+            <Parameter>--disable-site-isolation-trials</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>CepWebBrowser</Menu>
+          <Geometry>
+            <Size>
+              <Width>420</Width>
+              <Height>560</Height>
+            </Size>
+            <MinSize>
+              <Width>220</Width>
+              <Height>220</Height>
+            </MinSize>
+            <MaxSize>
+              <Width>21600</Width>
+              <Height>21600</Height>
+            </MaxSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>

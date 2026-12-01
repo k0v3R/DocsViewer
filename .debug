@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Remote debugging map: with PlayerDebugMode enabled (see docs/INSTALL.md),
+  the running panel can be inspected from desktop Chrome at http://localhost:8088
+-->
+<ExtensionList>
+  <Extension Id="com.k0v3r.cepwebbrowser.panel">
+    <Host Name="PPRO" Port="8088"/>
+  </Extension>
+</ExtensionList>
