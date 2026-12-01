@@ -1,4 +1,4 @@
-# Functional Specification — DocsViewer
+# Functional Specification — Docs Viewer
 
 Version: 0.1.0 · Status: implemented · Panel ID: `com.docsviewer.panel`
 

@@ -1,4 +1,4 @@
-# Installation & Packaging — DocsViewer
+# Installation & Packaging — Docs Viewer
 
 ## 1. Requirements
 
@@ -18,7 +18,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 
 What it does:
 
-1. Removes pre-rename copies of the panel (`CepWebBrowser`, `DocsViewer`),
+1. Removes pre-rename copies of the panel (`CepWebBrowser`, `Docs Viewer`),
    if present.
 2. Copies the extension (`CSXS/`, `index.html`, `css/`, `js/`, `.debug`) to
    `%APPDATA%\Adobe\CEP\extensions\com.docsviewer` — the folder is named after
@@ -28,7 +28,7 @@ What it does:
    unsigned extensions to load.
 
 Then **restart Premiere Pro** and open the panel:
-**Window → Extensions → DocsViewer**.
+**Window → Extensions → Docs Viewer**.
 
 To re-install after pulling changes, just run the script again — it
 overwrites. To remove the panel:

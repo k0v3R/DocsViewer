@@ -1,4 +1,4 @@
-# Architecture — DocsViewer
+# Architecture — Docs Viewer
 
 How the panel is put together and why. Decision *rationale* lives in the
 [ADRs](adr/); this document describes the resulting structure.
@@ -14,7 +14,7 @@ browser, the **Chromium Embedded Framework (CEF)**. Premiere Pro ships:
 | 15.4 (2021) | 11 / 11.1 | 88 | 14 |
 | 22–25 | 12 | 99 | 17 |
 
-DocsViewer deliberately uses **none of the Node.js integration**: the
+Docs Viewer deliberately uses **none of the Node.js integration**: the
 extension is plain HTML/CSS/JS loaded from disk. That makes it as lightweight
 as a CEP panel can be and immune to Node/CEF version churn.
 

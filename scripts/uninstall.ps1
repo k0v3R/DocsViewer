@@ -1,4 +1,4 @@
-# Uninstalls the DocsViewer extension (Windows).
+# Uninstalls the Docs Viewer extension (Windows).
 # Usage:  powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
 
 $ErrorActionPreference = 'Stop'

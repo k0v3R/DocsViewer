@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!--
-  DocsViewer — minimal web-viewer panel for Adobe Premiere Pro.
+  Docs Viewer — minimal web-viewer panel for Adobe Premiere Pro.
   See docs/SPEC.md and docs/ARCHITECTURE.md for the design behind this manifest.
 -->
 <ExtensionManifest ExtensionBundleId="com.docsviewer"
                    ExtensionBundleVersion="0.1.0"
-                   ExtensionBundleName="DocsViewer"
+                   ExtensionBundleName="Docs Viewer"
                    Version="5.0"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
@@ -50,7 +50,7 @@
         </Lifecycle>
         <UI>
           <Type>Panel</Type>
-          <Menu>DocsViewer</Menu>
+          <Menu>Docs Viewer</Menu>
           <Geometry>
             <Size>
               <Width>420</Width>

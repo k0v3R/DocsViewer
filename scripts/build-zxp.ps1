@@ -1,4 +1,4 @@
-# Builds the signed ZXP package of DocsViewer.
+# Builds the signed ZXP package of Docs Viewer.
 # Uses ZXPSignCmd from Adobe-CEP/CEP-Resources (downloaded on first run).
 #
 # Usage:  powershell -ExecutionPolicy Bypass -File scripts\build-zxp.ps1
@@ -31,7 +31,7 @@ if (-not (Test-Path $tool)) {
 $cert = Join-Path $env:TEMP 'dv-signing.p12'
 if (-not (Test-Path $cert)) {
     Write-Host 'Creating a self-signed certificate...'
-    & $tool -selfSignedCert RU Moscow 'DocsViewer' 'DocsViewer' $CertPassword $cert | Out-Null
+    & $tool -selfSignedCert RU Moscow 'Docs Viewer' 'Docs Viewer' $CertPassword $cert | Out-Null
     if (-not (Test-Path $cert)) { throw 'Failed to create the certificate' }
 }
 

@@ -1,4 +1,4 @@
-# Installs the DocsViewer extension for Adobe Premiere Pro (Windows).
+# Installs the Docs Viewer extension for Adobe Premiere Pro (Windows).
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Uninstall
@@ -61,7 +61,7 @@ Write-Host "PlayerDebugMode enabled for CSXS.9 ... CSXS.14 (HKCU)."
 Write-Host ""
 Write-Host "Done. Now:"
 Write-Host "  1. Restart Premiere Pro (extensions load only at startup)."
-Write-Host "  2. Open 'Window > Extensions > DocsViewer'."
+Write-Host "  2. Open 'Window > Extensions > Docs Viewer'."
 Write-Host "  3. Paste a public Google Docs / Yandex Docs link and press Enter."
 Write-Host ""
 Write-Host "Remote debugging (while PPRO runs): http://localhost:8098"

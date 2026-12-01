@@ -1,4 +1,4 @@
-# DocsViewer
+# Docs Viewer
 
 A minimal **CEP panel for Adobe Premiere Pro** that acts as a lightweight web viewer:
 paste a public **Google Docs** or **Yandex Docs** link and read it right inside the
@@ -44,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 The script copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.docsviewer`
 and enables `PlayerDebugMode` for CEP 9–14 (required to run unsigned
 extensions). Then restart Premiere Pro and open
-**Window → Extensions → DocsViewer**.
+**Window → Extensions → Docs Viewer**.
 
 To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 [docs/INSTALL.md](docs/INSTALL.md).

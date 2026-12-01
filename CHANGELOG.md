@@ -9,9 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 First working version: a minimal web-viewer panel for Premiere Pro.
 
 ### Changed (same working session, before any distribution)
-- Renamed the panel **CepWebBrowser → DocsViewer**: bundle/extension IDs
-  (`com.docsviewer[.panel]`), the Premiere menu entry, install folder,
-  ZXP artifact and the localStorage prefix (`docsviewer.*`)
+- Renamed the panel **CepWebBrowser → Docs Viewer**: the Premiere menu entry,
+  the bundle display name and all docs use the two-word form, following the
+  "Effects Finder" convention; unspaced forms stay for the machine names —
+  bundle/extension IDs (`com.docsviewer[.panel]`), the install folder
+  (`com.docsviewer`), the ZXP artifact (`DocsViewer-<version>.zxp`) and the
+  localStorage prefix (`docsviewer.*`)
 - Moved the extension source into `com.docsviewer/` — the folder is named
   after the extension ID, matching the CEP naming convention used by our
   EffectsFinder project; install/uninstall remove the pre-rename copies

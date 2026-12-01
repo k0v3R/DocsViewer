@@ -1,4 +1,4 @@
-# Testing Checklist — DocsViewer
+# Testing Checklist — Docs Viewer
 
 The panel runs inside Premiere, so final verification is manual. This checklist
 covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
@@ -9,7 +9,7 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] `scripts\install.ps1` finishes without errors; files exist under
       `%APPDATA%\Adobe\CEP\extensions\com.docsviewer\` (`CSXS\manifest.xml`,
       `index.html`, `js\`, `css\`, `.debug`)
-- [ ] After restarting Premiere Pro: **Window → Extensions → DocsViewer**
+- [ ] After restarting Premiere Pro: **Window → Extensions → Docs Viewer**
       opens the panel; toolbar renders, viewer area shows the empty state
 
 ## 1. Opening & viewing (R1)
