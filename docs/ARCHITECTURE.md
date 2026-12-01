@@ -1,4 +1,4 @@
-# Architecture — CepWebBrowser
+# Architecture — DocsViewer
 
 How the panel is put together and why. Decision *rationale* lives in the
 [ADRs](adr/); this document describes the resulting structure.
@@ -14,7 +14,7 @@ browser, the **Chromium Embedded Framework (CEF)**. Premiere Pro ships:
 | 15.4 (2021) | 11 / 11.1 | 88 | 14 |
 | 22–25 | 12 | 99 | 17 |
 
-CepWebBrowser deliberately uses **none of the Node.js integration**: the
+DocsViewer deliberately uses **none of the Node.js integration**: the
 extension is plain HTML/CSS/JS loaded from disk. That makes it as lightweight
 as a CEP panel can be and immune to Node/CEF version churn.
 
@@ -30,8 +30,8 @@ Premiere Pro
 ## 2. Extension anatomy
 
 ### 2.1 `CSXS/manifest.xml`
-Registers the panel: bundle `com.k0v3r.cepwebbrowser`, one panel extension
-`com.k0v3r.cepwebbrowser.panel`, host `PPRO [14.4, 99.9]`, CSXS manifest
+Registers the panel: bundle `com.k0v3r.docsviewer`, one panel extension
+`com.k0v3r.docsviewer.panel`, host `PPRO [14.4, 99.9]`, CSXS manifest
 version 5.0 with `RequiredRuntime` 6.0 (understood by every CEP ≥ 6, so one
 manifest covers all target hosts). Includes:
 
@@ -82,7 +82,7 @@ Single vanilla ES2017 module (~350 lines), no dependencies. Areas:
 | URL pipeline | `normalizeUrl()` (scheme whitelist) → `transformUrl()` (Google `/preview` rewrite) → `load()` |
 | Zoom | `setZoom(z)` writes the `--zoom` CSS var; range 25–300 %, persisted |
 | Navigation | `window.history.back()/forward()` — joint session history covers in-iframe link clicks |
-| Recents | localStorage (`cewbr.*` keys), cap 10, dedupe |
+| Recents | localStorage (`docsviewer.*` keys), cap 10, dedupe |
 | Fallback | `cep.util.openURLInDefaultBrowser(url)` |
 | Theming | `applyHostTheme()` via CSInterface |
 
@@ -134,9 +134,9 @@ All state is in the extension's CEP localStorage profile (per-user, on disk):
 
 | Key | Content |
 |---|---|
-| `cewbr.lastUrl` | URL restored on next open |
-| `cewbr.zoom` | last zoom factor |
-| `cewbr.recents` | JSON array of ≤ 10 URLs |
+| `docsviewer.lastUrl` | URL restored on next open |
+| `docsviewer.zoom` | last zoom factor |
+| `docsviewer.recents` | JSON array of ≤ 10 URLs |
 
 No network calls are made by the panel itself; only iframe navigations hit the
 network.
@@ -146,7 +146,7 @@ network.
 Two paths ([ADR-0004](adr/ADR-0004-distribution-debug-and-zxp.md)):
 
 1. **Debug install** — `tools/install.bat` copies the source tree to
-   `%APPDATA%\Adobe\CEP\extensions\CepWebBrowser` and sets
+   `%APPDATA%\Adobe\CEP\extensions\DocsViewer` and sets
    `PlayerDebugMode=1` (HKCU, CSXS 9–12), the standard way to run personal
    unsigned panels.
 2. **ZXP** — `tools/build-zxp.bat` packs and signs a `.zxp` with Adobe's

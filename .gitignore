@@ -20,8 +20,8 @@ cert/
 *.crt
 *.key
 
-# --- Adobe signing tool binaries (place ZXPSignCMD-64.exe in tools/, do not commit) ---
-tools/ZXPSignCMD*.exe
+# --- Adobe signing tool binaries (place ZXPSignCmd.exe in tools/, do not commit) ---
+tools/ZXPSign*.exe
 
 # --- Scratch ---
 .scratch/

@@ -1,5 +1,5 @@
 /*
-  CepWebBrowser — panel logic (vanilla ES2017, no dependencies).
+  DocsViewer — panel logic (vanilla ES2017, no dependencies).
 
   Pipeline, zoom model and design constraints are documented in
   docs/ARCHITECTURE.md and docs/adr/. JS baseline is Chromium 76 (CEP 10):
@@ -10,7 +10,7 @@
 
   // ---------------------------------------------------------------- constants
 
-  var STORAGE_PREFIX = 'cewbr.';
+  var STORAGE_PREFIX = 'docsviewer.';
   var RECENTS_MAX = 10;
 
   var ZOOM_MIN = 0.25;         // 25 %

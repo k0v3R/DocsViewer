@@ -1,4 +1,4 @@
-# Installation & Packaging — CepWebBrowser
+# Installation & Packaging — DocsViewer
 
 ## 1. Requirements
 
@@ -17,13 +17,13 @@ tools\install.bat
 What it does:
 
 1. Copies the extension (`CSXS/`, `index.html`, `css/`, `js/`, `.debug`) to
-   `%APPDATA%\Adobe\CEP\extensions\CepWebBrowser`.
+   `%APPDATA%\Adobe\CEP\extensions\DocsViewer`.
 2. Sets `PlayerDebugMode = "1"` (string) under
    `HKEY_CURRENT_USER\Software\Adobe\CSXS.9` … `CSXS.12`, which allows
    unsigned extensions to load.
 
 Then **restart Premiere Pro** and open the panel:
-**Window → Extensions → CepWebBrowser**.
+**Window → Extensions → DocsViewer**.
 
 To re-install after pulling changes, just run the script again — it
 overwrites. To remove the panel:
@@ -43,8 +43,8 @@ because other personal extensions may rely on them — manual removal shown in
 Any of these locations works; the per-user one needs no admin rights:
 
 ```
-%APPDATA%\Adobe\CEP\extensions\CepWebBrowser\    (per-user, recommended)
-C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\CepWebBrowser\   (all users)
+%APPDATA%\Adobe\CEP\extensions\DocsViewer\    (per-user, recommended)
+C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\DocsViewer\   (all users)
 ```
 
 Copy `CSXS/`, `index.html`, `css/`, `js/`, `.debug` into that folder.
@@ -75,7 +75,8 @@ machines do **not** need `PlayerDebugMode`.
 
 1. Download `ZXPSignCmd` for Windows from
    [Adobe-CEP/CEP-Resources → ZXPSignCMD](https://github.com/Adobe-CEP/CEP-Resources/tree/master/ZXPSignCMD)
-   and place `ZXPSignCMD-64.exe` into `tools\`. (The binary is deliberately
+   — open the latest version folder (currently `4.1.103`) → `win64` →
+   `ZXPSignCmd.exe` — and place it into `tools\`. (The binary is deliberately
    not committed; `.gitignore` excludes it.)
 2. Create a self-signed certificate (personal use — fine for PPRO debug-free
    installs on your own machines):
@@ -85,7 +86,7 @@ tools\build-zxp.bat cert
 ```
 
 This runs
-`ZXPSignCMD-64.exe -selfSignedCert RU "Local" "k0v3R" "CepWebBrowser" <password> cert\cewbr.p12`
+`ZXPSignCmd.exe -selfSignedCert RU "Local" "k0v3R" "DocsViewer" <password> cert\docsviewer.p12`
 — you will be prompted for the password. The certificate stays in `cert\`
 (git-ignored). Adjust country/org/common-name inside the script if you like.
 
@@ -95,10 +96,11 @@ This runs
 tools\build-zxp.bat
 ```
 
-Signs the extension into `dist\CepWebBrowser.zxp`:
+Signs the extension into `dist\DocsViewer-<version>.zxp` (e.g.
+`DocsViewer-0.1.0.zxp`):
 
 ```bat
-ZXPSignCMD-64.exe -sign <repo-root> dist\CepWebBrowser.zxp cert\cewbr.p12 <password> -tsa http://timestamp.digicert.com
+ZXPSignCmd.exe -sign plugin\DocsViewer dist\DocsViewer-0.1.0.zxp cert\docsviewer.p12 <password> -tsa http://timestamp.digicert.com
 ```
 
 The password is read from the script — edit it once, or pass it as the first
@@ -108,7 +110,7 @@ argument: `tools\build-zxp.bat <password>`.
 
 Options on a target machine:
 - **ExManCmd** (Adobe Extension Manager command line, bundled with CEP
-  development): `ExManCmd.exe /install dist\CepWebBrowser.zxp`
+  development): `ExManCmd.exe /install dist\DocsViewer-0.1.0.zxp`
 - Any third-party ZXP installer (e.g. Anastasiy's Extension Manager)
 - Manual: a `.zxp` is a ZIP — for personal debug installs §2 is simpler.
 

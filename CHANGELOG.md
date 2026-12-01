@@ -8,8 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 First working version: a minimal web-viewer panel for Premiere Pro.
 
+### Changed (same working session, before any distribution)
+- Renamed the panel **CepWebBrowser → DocsViewer**: bundle/extension IDs
+  (`com.k0v3r.docsviewer[.panel]`), the Premiere menu entry, install folder,
+  ZXP artifact and the localStorage prefix (`docsviewer.*`)
+- Moved the extension source into its own folder: `plugin/DocsViewer/`;
+  tools and docs updated accordingly (install.bat also removes the
+  pre-rename installed copy automatically)
+
 ### Added
-- CEP panel (`com.k0v3r.cepwebbrowser.panel`) targeting Premiere Pro 14.4–25.x
+- CEP panel (`com.k0v3r.docsviewer.panel`) targeting Premiere Pro 14.4–25.x
   (CEP 10–12), manifest v5.0 / runtime CSXS 6.0, no Node.js integration
   ([ADR-0001](docs/adr/ADR-0001-no-external-browser-engine.md))
 - Address bar with URL normalization (bare input → `https://`, http/https only)

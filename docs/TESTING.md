@@ -1,4 +1,4 @@
-# Testing Checklist — CepWebBrowser
+# Testing Checklist — DocsViewer
 
 The panel runs inside Premiere, so final verification is manual. This checklist
 covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
@@ -7,13 +7,12 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 ## 0. Install
 
 - [ ] `tools\install.bat` finishes without errors; files exist under
-      `%APPDATA%\Adobe\CEP\extensions\CepWebBrowser\` (`CSXS\manifest.xml`,
+      `%APPDATA%\Adobe\CEP\extensions\DocsViewer\` (`CSXS\manifest.xml`,
       `index.html`, `js\`, `css\`, `.debug`)
-- [ ] After restarting Premiere Pro: **Window → Extensions → CepWebBrowser**
+- [ ] After restarting Premiere Pro: **Window → Extensions → DocsViewer**
       opens the panel; toolbar renders, viewer area shows the empty state
 
 ## 1. Opening & viewing (R1)
-
 - [ ] Paste a **public Google Doc** link (`…/document/d/<id>/edit?usp=sharing`,
       doc shared as *anyone with the link → viewer*), press **Enter** → the
       document renders; the address bar now shows the `/preview` URL
@@ -75,8 +74,8 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       desktop Chrome → the panel appears in the inspect list → **no console
       errors** on load, on navigation, on zoom
 - [ ] `tools\build-zxp.bat cert` + `tools\build-zxp.bat` produce
-      `dist\CepWebBrowser.zxp` that installs on a clean machine (or at least
-      unpacks as a valid ZIP with the same files)
+      `dist\DocsViewer-<version>.zxp` that installs on a clean machine (or at
+      least unpacks as a valid ZIP with the same files)
 
 ## 8. Matrix note
 

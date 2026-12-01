@@ -1,4 +1,4 @@
-# CepWebBrowser
+# DocsViewer
 
 A minimal **CEP panel for Adobe Premiere Pro** that acts as a lightweight web viewer:
 paste a public **Google Docs** or **Yandex Docs** link and read it right inside the
@@ -41,9 +41,9 @@ Requirements: Windows, Premiere Pro 2020 (14.4) or newer.
 tools\install.bat
 ```
 
-The script copies the panel to `%APPDATA%\Adobe\CEP\extensions\CepWebBrowser` and
+The script copies the panel to `%APPDATA%\Adobe\CEP\extensions\DocsViewer` and
 enables `PlayerDebugMode` for CEP 9–12 (required to run unsigned extensions).
-Then restart Premiere Pro and open **Window → Extensions → CepWebBrowser**.
+Then restart Premiere Pro and open **Window → Extensions → DocsViewer**.
 
 To remove: `tools\uninstall.bat`. For ZXP packaging see
 [docs/INSTALL.md](docs/INSTALL.md).
@@ -71,14 +71,14 @@ To remove: `tools\uninstall.bat`. For ZXP packaging see
 ## Project structure
 
 ```
-├── CSXS/manifest.xml     # CEP extension manifest (panel registration)
-├── .debug                 # remote-debugging ports (Chrome DevTools)
-├── index.html             # panel UI
-├── css/style.css          # dark theme, matches host via appSkinColor
-├── js/CSInterface.js      # official Adobe CEP API wrapper
-├── js/main.js             # all panel logic
-├── tools/                 # install / uninstall / ZXP build scripts
-└── docs/                  # this documentation set
+├── plugin/DocsViewer/    # the extension itself (install this)
+│   ├── CSXS/manifest.xml # CEP extension manifest (panel registration)
+│   ├── .debug            # remote-debugging ports (Chrome DevTools)
+│   ├── index.html        # panel UI
+│   ├── css/style.css     # dark theme, matches host via appSkinColor
+│   └── js/               # CSInterface.js (Adobe API) + main.js (all logic)
+├── tools/                # install / uninstall / ZXP build scripts
+└── docs/                 # documentation set
 ```
 
 ## Known limitations

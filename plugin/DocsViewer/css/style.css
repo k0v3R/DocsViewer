@@ -1,5 +1,5 @@
 /*
-  CepWebBrowser panel styles.
+  DocsViewer panel styles.
   Palette is driven by CSS custom properties so js/main.js can re-skin
   the panel to the host theme (see applyHostTheme(), SPEC §3.7).
 */

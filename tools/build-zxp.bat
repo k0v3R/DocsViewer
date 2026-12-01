@@ -1,15 +1,15 @@
 @echo off
 rem ---------------------------------------------------------------------
-rem  CepWebBrowser - ZXP packaging with Adobe ZXPSignCMD.
+rem  DocsViewer - ZXP packaging with Adobe ZXPSignCmd.
 rem
 rem  Usage:
-rem    build-zxp.bat cert [password]   - create self-signed cert\cewbr.p12
-rem    build-zxp.bat [password]        - build dist\CepWebBrowser-<ver>.zxp
+rem    build-zxp.bat cert [password]   - create self-signed cert\docsviewer.p12
+rem    build-zxp.bat [password]        - build dist\DocsViewer-<ver>.zxp
 rem
-rem  One-time setup: download ZXPSignCMD-64.exe from
+rem  One-time setup: download ZXPSignCmd.exe from
 rem  https://github.com/Adobe-CEP/CEP-Resources/tree/master/ZXPSignCMD
-rem  and place it next to this script (it is git-ignored).
-rem  See docs\INSTALL.md section 4.
+rem  (latest version folder, win64 subfolder) and place it next to this
+rem  script (it is git-ignored). See docs\INSTALL.md section 4.
 rem ---------------------------------------------------------------------
 setlocal
 
@@ -17,18 +17,20 @@ rem Keep in sync with ExtensionBundleVersion in CSXS\manifest.xml
 set "VERSION=0.1.0"
 
 set "ROOT=%~dp0.."
-set "SIGNER=%~dp0ZXPSignCMD-64.exe"
+set "EXT=%ROOT%\plugin\DocsViewer"
+set "SIGNER=%~dp0ZXPSignCmd.exe"
 set "STAGE=%ROOT%\dist\package"
 set "CERTDIR=%ROOT%\cert"
-set "CERT=%CERTDIR%\cewbr.p12"
-set "OUT=%ROOT%\dist\CepWebBrowser-%VERSION%.zxp"
+set "CERT=%CERTDIR%\docsviewer.p12"
+set "OUT=%ROOT%\dist\DocsViewer-%VERSION%.zxp"
 set "TSA=http://timestamp.digicert.com"
 
 if not exist "%SIGNER%" (
     echo.
-    echo  *** ZXPSignCMD-64.exe not found in tools\. ***
+    echo  *** ZXPSignCmd.exe not found in tools\. ***
     echo  Download it from https://github.com/Adobe-CEP/CEP-Resources/tree/master/ZXPSignCMD
-    echo  and place it next to this script, then run again.
+    echo  (latest version folder, win64 subfolder) and place it next to this
+    echo  script, then run again.
     echo.
     exit /b 1
 )
@@ -48,7 +50,7 @@ if /I "%~1"=="cert" (
     echo.
     echo  Creating self-signed certificate: %CERT%
     if not exist "%CERTDIR%" mkdir "%CERTDIR%"
-    "%SIGNER%" -selfSignedCert RU "Local" "k0v3R" "CepWebBrowser" "%PWD%" "%CERT%" || goto :fail
+    "%SIGNER%" -selfSignedCert RU "Local" "k0v3R" "DocsViewer" "%PWD%" "%CERT%" || goto :fail
     echo.
     echo  Certificate created: %CERT%
     echo  Now run this script without the "cert" argument to build the ZXP.
@@ -67,14 +69,14 @@ if not exist "%CERT%" (
 echo.
 echo  [1/2] Staging extension files...
 if not exist "%ROOT%\dist" mkdir "%ROOT%\dist"
-robocopy "%ROOT%\CSXS" "%STAGE%\CSXS" /MIR /NJH /NJS /NDL /NFL /NP >nul
+robocopy "%EXT%\CSXS" "%STAGE%\CSXS" /MIR /NJH /NJS /NDL /NFL /NP >nul
 if errorlevel 8 goto :fail
-robocopy "%ROOT%\css"   "%STAGE%\css"   /MIR /NJH /NJS /NDL /NFL /NP >nul
+robocopy "%EXT%\css"  "%STAGE%\css"  /MIR /NJH /NJS /NDL /NFL /NP >nul
 if errorlevel 8 goto :fail
-robocopy "%ROOT%\js"    "%STAGE%\js"    /MIR /NJH /NJS /NDL /NFL /NP >nul
+robocopy "%EXT%\js"   "%STAGE%\js"   /MIR /NJH /NJS /NDL /NFL /NP >nul
 if errorlevel 8 goto :fail
-copy /Y "%ROOT%\index.html" "%STAGE%\" >nul || goto :fail
-copy /Y "%ROOT%\.debug"     "%STAGE%\" >nul || goto :fail
+copy /Y "%EXT%\index.html" "%STAGE%\" >nul || goto :fail
+copy /Y "%EXT%\.debug"     "%STAGE%\" >nul || goto :fail
 
 echo  [2/2] Signing %OUT% ...
 "%SIGNER%" -sign "%STAGE%" "%OUT%" "%CERT%" "%PWD%" -tsa %TSA% || goto :fail

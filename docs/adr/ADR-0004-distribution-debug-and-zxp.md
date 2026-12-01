@@ -7,11 +7,11 @@
   `PlayerDebugMode`, and signed `.zxp` packages verified by the host.
 - **Decision:** Ship **both** paths from the same source tree:
   1. `tools/install.bat` — robocopy the extension to the per-user
-     `%APPDATA%\Adobe\CEP\extensions\CepWebBrowser` and set
+     `%APPDATA%\Adobe\CEP\extensions\DocsViewer` and set
      `PlayerDebugMode=1` (HKCU, CSXS 9–12). Primary day-to-day path.
-  2. `tools/build-zxp.bat` — pack & sign a `dist/CepWebBrowser.zxp` with Adobe's
+  2. `tools/build-zxp.bat` — pack & sign a `dist/DocsViewer.zxp` with Adobe's
      ZXPSignCMD using a locally generated self-signed certificate
-     (`cert/cewbr.p12`, git-ignored). For machines where debug mode is not an
+     (`cert/docsviewer.p12`, git-ignored). For machines where debug mode is not an
      option.
   The `.debug` file (remote-debug port mapping) ships with both — it is inert
   unless debug mode is on.

@@ -1,6 +1,6 @@
-# Functional Specification — CepWebBrowser
+# Functional Specification — DocsViewer
 
-Version: 0.1.0 · Status: implemented · Panel ID: `com.k0v3r.cepwebbrowser.panel`
+Version: 0.1.0 · Status: implemented · Panel ID: `com.k0v3r.docsviewer.panel`
 
 ## 1. Purpose
 
@@ -79,7 +79,7 @@ as-is.
 
 ### 3.6 Recents
 - Every successfully submitted URL is stored (deduplicated, most recent first,
-  capped at 10) in localStorage under a `cewbr.`-prefixed key.
+  capped at 10) in localStorage under a `docsviewer.`-prefixed key.
 - The `▾` button next to the address bar opens the list; picking an entry loads
   it. The list is local to the machine and never leaves it.
 

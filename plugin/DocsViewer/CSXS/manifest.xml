@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!--
-  CepWebBrowser — minimal web-viewer panel for Adobe Premiere Pro.
+  DocsViewer — minimal web-viewer panel for Adobe Premiere Pro.
   See docs/SPEC.md and docs/ARCHITECTURE.md for the design behind this manifest.
 -->
-<ExtensionManifest ExtensionBundleId="com.k0v3r.cepwebbrowser"
+<ExtensionManifest ExtensionBundleId="com.k0v3r.docsviewer"
                    ExtensionBundleVersion="0.1.0"
-                   ExtensionBundleName="CepWebBrowser"
+                   ExtensionBundleName="DocsViewer"
                    Version="5.0"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
   <ExtensionList>
-    <Extension Id="com.k0v3r.cepwebbrowser.panel" Version="0.1.0"/>
+    <Extension Id="com.k0v3r.docsviewer.panel" Version="0.1.0"/>
   </ExtensionList>
 
   <ExecutionEnvironment>
@@ -27,7 +27,7 @@
   </ExecutionEnvironment>
 
   <DispatchInfoList>
-    <Extension Id="com.k0v3r.cepwebbrowser.panel">
+    <Extension Id="com.k0v3r.docsviewer.panel">
       <DispatchInfo>
         <Resources>
           <MainPath>./index.html</MainPath>
@@ -50,7 +50,7 @@
         </Lifecycle>
         <UI>
           <Type>Panel</Type>
-          <Menu>CepWebBrowser</Menu>
+          <Menu>DocsViewer</Menu>
           <Geometry>
             <Size>
               <Width>420</Width>
