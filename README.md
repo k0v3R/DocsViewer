@@ -9,12 +9,12 @@ Start page                            Document open
 ┌────────────────────────────────┐   ┌────────────────────────────────┐
 │ [ Paste a Google Docs link  Go ] │   │ [ 📄 Shot list v2 ………… × ] │  title + close
 ├────────────────────────────────┤   ├────────────────────────────────┤
-│  📄 Shot list v2        📌      │   │                                │
-│  📗 Budget 2026         📌      │   │   the document                 │  read-only
+│  📄 Shot list v2        ★      │   │                                │
+│  📗 Budget 2026         ★      │   │   the document                 │  read-only
 │                                │   │   (reading view by default)    │  rendering
 │  Paste a link above…           │   │                                │
 └────────────────────────────────┘   ├────────────────────────────────┤
-  no bottom bar                       │ ⧉ ↻   A− 14 px A+   Aa 📖 │  bottom bar
+  no bottom bar                       │ ⧉ ↻   A− 12 px A+   Aa 📖 │  bottom bar
                                      └────────────────────────────────┘  (doc only)
 ```
 
@@ -36,8 +36,9 @@ nothing can be edited from the panel.
 - **Real document titles** — resolved via Premiere's built-in Node runtime
   (nothing to install); the title replaces the address bar, **×** closes the
   document
-- **Start page with recent documents** — names, last 10, plus **pins** that
-  never expire and always stay on top
+- **Start page with recent documents** — names, last 10; hover a row for a
+  **×** (remove from recents) and a **★** (pin — pinned documents never
+  expire and always stay on top)
 - **Page zoom** 25 %–300 % — buttons, keyboard (`Ctrl` `=` / `−` / `0`), persists between sessions
 - **Reading view** (documents only, **the default way documents open**) — the
   document re-rendered with the panel's own stylesheet: theme presets
@@ -76,7 +77,7 @@ To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 2. Paste it on the start page, press **Enter** / **Go** — the address field
    becomes the document title; **×** (or the home button) closes it.
 3. Zoom with `−` / `+` buttons or `Ctrl` `=` / `−` / `0`; click the percentage to reset to 100 %.
-4. Documents open **in the reading view** — Dark theme, serif text at 14 px
+4. Documents open **in the reading view** — Dark theme, serif text at 12 px
    with wide margins; the **book button** switches between it and Google's raw
    preview, **Aa** offers the theme presets (Dark / Light / Sepia) and the
    Serif/Sans switch, `A−` / `A+` change the text size.

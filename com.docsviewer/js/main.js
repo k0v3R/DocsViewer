@@ -32,7 +32,8 @@
   // stylesheet; only colors, font size and font family change.
   var FONT_MIN = 10;           // reader font size range, px
   var FONT_MAX = 32;
-  var FONT_DEFAULT = 14;       // default reading size = scale anchor 1.0
+  var FONT_DEFAULT = 12;       // default reading size; one size for all text
+                               // (READER_CSS sets font-size: var(--rd-size))
   var EXPORT_MAX_BYTES = 4 * 1024 * 1024;
   var EXPORT_TIMEOUT_MS = 15000;
   var READER_THEMES = {
@@ -97,7 +98,6 @@
   var readerActive = false;     // reading view is on for the current document
   var readerRequestSeq = 0;     // invalidates stale export fetches
   var readerPrevZoom = ZOOM_DEFAULT; // preview zoom, restored when leaving reader
-  var readerBaseSizes = null;   // element -> { size, line } captured once per render
 
   // ---------------------------------------------------------- localStorage (optional)
 
@@ -215,6 +215,14 @@
       if (list[i].id === id) { list[i].pinned = !list[i].pinned; }
     }
     persistDocs(list);
+    renderHome();
+  }
+
+  /* × on a start-page row: forget the document entirely (SPEC §3.6). */
+  function removeDoc(id) {
+    var list = getDocs().filter(function (d) { return d.id !== id; });
+    persistDocs(list);
+    if (recall('lastDoc', null) === id) { store('lastDoc', null); }
     renderHome();
   }
 
@@ -555,7 +563,8 @@
        Text COLOR is overridden only on the dark/sepia presets (rd-recolor):
        the Light theme keeps the document's original colors. */
     'body, body * { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif !important;',
-    '  line-height: 1.25 !important; }',
+    '  line-height: 1.25 !important;',
+    '  font-size: var(--rd-size, 12px) !important; }',
     'body { color: var(--rd-fg, #d0d0d0) !important; }',
     'html.rd-recolor body, html.rd-recolor body * { color: var(--rd-fg, #d0d0d0) !important; }',
     'body > * { margin-top: 1.5em !important; margin-bottom: 0 !important;',
@@ -668,7 +677,8 @@
     var parts = sanitizeExport(exportHtml);
     var colors = readerThemeColors();
     var vars = '--rd-bg:' + colors.bg + ';--rd-fg:' + colors.fg +
-      ';--rd-thumb:' + colors.thumb + ';--rd-thumb-hover:' + colors.thumbHover;
+      ';--rd-thumb:' + colors.thumb + ';--rd-thumb-hover:' + colors.thumbHover +
+      ';--rd-size:' + appearance.fontSize + 'px';
     var cls = [];
     if (appearance.serif) { cls.push('rd-serif'); }
     if (appearance.theme !== 'light') { cls.push('rd-recolor'); }
@@ -697,6 +707,7 @@
     root.style.setProperty('--rd-fg', colors.fg);
     root.style.setProperty('--rd-thumb', colors.thumb);
     root.style.setProperty('--rd-thumb-hover', colors.thumbHover);
+    root.style.setProperty('--rd-size', appearance.fontSize + 'px');
     root.classList.toggle('rd-serif', appearance.serif);
     // Light keeps the document's own text colors; dark/sepia recolor it.
     root.classList.toggle('rd-recolor', appearance.theme !== 'light');
@@ -705,29 +716,15 @@
   }
 
   /*
-    Font size: every element's computed size is captured once, then re-applied
-    as base × k inline px — works no matter where the export puts sizes and
-    keeps the original hierarchy. Line spacing is fixed by READER_CSS
-    (line-height 1), so it is deliberately not re-applied per element.
+    Font size is ONE global value: READER_CSS gives every element
+    `font-size: var(--rd-size) !important`, so the chosen size applies to the
+    whole text — fragments that carry their own sizes in the export are
+    normalized too (no per-element scaling, no leftover odd sizes).
   */
-  function applyFontScale(capture) {
+  function applyReaderFontSize() {
     var doc = readerDoc();
-    if (!doc || !doc.body) { return; }
-    var win = doc.defaultView || window;
-    var nodes = doc.querySelectorAll('body, body *');
-    if (capture || !readerBaseSizes) {
-      readerBaseSizes = new WeakMap();
-      for (var i = 0; i < nodes.length; i++) {
-        var cs = win.getComputedStyle(nodes[i]);
-        readerBaseSizes.set(nodes[i], { size: parseFloat(cs.fontSize) || 0 });
-      }
-    }
-    var k = appearance.fontSize / FONT_DEFAULT;
-    for (var j = 0; j < nodes.length; j++) {
-      var base = readerBaseSizes.get(nodes[j]);
-      if (!base || !base.size) { continue; }
-      nodes[j].style.fontSize = (base.size * k) + 'px';
-    }
+    if (!doc || !doc.documentElement) { return; }
+    doc.documentElement.style.setProperty('--rd-size', appearance.fontSize + 'px');
   }
 
   /* Links inside the reader never navigate the frame — they open in the
@@ -735,6 +732,15 @@
   function interceptReaderLinks(doc) {
     if (!doc || doc.__dvReaderLinks) { return; }
     doc.__dvReaderLinks = true;
+    // The browser context menu is meaningless here (Back/Forward/Print/View
+    // source). Hide it — except on selected text, where right-clicking must
+    // keep the selection and offer Copy (SPEC §3.8).
+    doc.addEventListener('contextmenu', function (event) {
+      var sel = doc.getSelection ? doc.getSelection() : null;
+      var hasSelection = !!(sel && !sel.isCollapsed && /\S/.test(sel.toString()));
+      if (!hasSelection) { event.preventDefault(); }
+    });
+
     doc.addEventListener('click', function (event) {
       // Any click inside the document closes the appearance popover — the
       // frame's events never reach the panel's own document handler.
@@ -754,8 +760,7 @@
     if (!doc || !doc.body) { return; }
     hideNotice();
     applyReaderTheme();
-    readerBaseSizes = null;
-    applyFontScale(true);
+    applyReaderFontSize();
     interceptReaderLinks(doc);
     updateReaderUi();
   }
@@ -773,7 +778,6 @@
     readerActive = true;
     readerRequestSeq++;
     var seq = readerRequestSeq;
-    readerBaseSizes = null;
     setZoom(1, false); // reader uses font size, not zoom; saved zoom is kept
     showViewer();
     updateReaderUi();
@@ -791,7 +795,6 @@
       if (seq !== readerRequestSeq || !readerActive) { return; }
       if (err || !text || !/<body[\s>]/i.test(text)) {
         readerActive = false;
-        readerBaseSizes = null;
         setZoom(readerPrevZoom, false);
         updateReaderUi();
         loadEntryUrl(entry);
@@ -813,7 +816,6 @@
     var wasReader = readerActive;
     readerActive = false;
     readerRequestSeq++;
-    readerBaseSizes = null;
     if (wasReader) { setZoom(readerPrevZoom, false); }
     updateReaderUi();
   }
@@ -841,7 +843,7 @@
     if (next === appearance.fontSize) { return; }
     appearance.fontSize = next;
     store('appearance', appearance);
-    applyFontScale(false);
+    applyReaderFontSize();
     updateReaderUi();
   }
 
@@ -930,17 +932,37 @@
       name.textContent = doc.title;
       row.appendChild(name);
 
+      // Row actions (Feather icons) — shown on row hover only; the width is
+      // always reserved so the title does not shift. × (left) removes the
+      // document from recents, ★ toggles the pin.
+      var actions = document.createElement('span');
+      actions.className = 'row-actions';
+
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'row-btn';
+      remove.title = 'Remove from recent';
+      remove.setAttribute('aria-label', remove.title);
+      remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+      remove.addEventListener('click', function (event) {
+        event.stopPropagation();
+        removeDoc(doc.id);
+      });
+      actions.appendChild(remove);
+
       var pin = document.createElement('button');
       pin.type = 'button';
-      pin.className = 'pin-btn' + (doc.pinned ? ' pinned' : '');
+      pin.className = 'row-btn' + (doc.pinned ? ' pinned' : '');
       pin.title = doc.pinned ? 'Unpin' : 'Pin (keep at the top of the list)';
       pin.setAttribute('aria-label', pin.title);
-      pin.innerHTML = '<svg viewBox="0 0 16 16"><path d="M10.9 1.1l4 4c.2.2.2.5 0 .7l-.7.7c-.2.2-.5.2-.7 0l-.3-.3-2.9 2.2.3 2.6c0 .2-.1.4-.2.5l-.7.7c-.2.2-.5.2-.7 0L6 9.1l-3.4 3.4c-.1.1-.3.1-.4 0l-.7-.7c-.1-.1-.1-.3 0-.4L4.9 8 2.1 5.2c-.2-.2-.2-.5 0-.7l.7-.7c.1-.1.3-.2.5-.2l2.6.3 2.2-2.9-.3-.3c-.2-.2-.2-.5 0-.7l.7-.7c.2-.2.5-.2.7 0z"/></svg>';
+      pin.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
       pin.addEventListener('click', function (event) {
         event.stopPropagation();
         togglePin(doc.id);
       });
-      row.appendChild(pin);
+      actions.appendChild(pin);
+
+      row.appendChild(actions);
 
       row.addEventListener('click', function () {
         load(doc.url);
@@ -1101,6 +1123,11 @@
     input.addEventListener('keydown', function (event) {
       if (event.key === 'Enter') { event.preventDefault(); goFromInput(); }
     });
+
+    // Start page: no right-click (context) menu. The address input sits
+    // outside #home, so pasting into it keeps the normal menu; the document
+    // area is untouched (SPEC §3.5).
+    homePanel.addEventListener('contextmenu', function (event) { event.preventDefault(); });
 
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener('resize', function () { if (histPos === -1) { renderHome(); } });

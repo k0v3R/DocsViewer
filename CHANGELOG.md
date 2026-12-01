@@ -4,6 +4,29 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-01
+
+Reading-view and start-page refinements on top of 0.2.0.
+
+### Added
+- Start-page row actions (**Feather** icons): **×** removes a document from
+  recents, **★** toggles the pin (filled in the accent colour when pinned);
+  both fade in on row hover and the space is always reserved so names never
+  shift
+- The reading view suppresses the browser context menu (Back/Forward/Print/
+  View source) — except on **selected text**, where right-clicking keeps the
+  selection and Copy works
+
+### Changed
+- **Font size is one global value** (default **12 px**) applied to the whole
+  text — headings and odd-sized fragments from the export included. The old
+  per-element scaling that preserved the document's size differences is gone
+- The pin icon is now a **star** (the pin itself is unchanged)
+- Start page: text cannot be selected and right-click does nothing; the hint
+  block is vertically centred in the leftover space and pushed below a long
+  list (never overlapped); the empty-list message is centred
+- Versions: manifest bundle/extension, ZXP build script and docs are 0.3.0
+
 ## [0.2.0] — 2026-12-01
 
 Adds a **reading view** for Google Docs documents with our own stylesheet over

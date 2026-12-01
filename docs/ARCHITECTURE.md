@@ -189,11 +189,13 @@ enterReader()
   by the sanitizer (`#cmnt` superscript markers + the comment blocks at the
   end of the export). The reader's scrollbar is themed like Premiere's
   (`::-webkit-scrollbar`, 10 px, flat **square** thumb, no buttons).
-- **Font size**: `applyFontScale()` captures each element's computed
-  size/line-height once (WeakMap) and re-applies `base × k` inline for the
-  10–32 px range (default 14 px = anchor of `k = 1`).
+- **Font size**: one global value — `READER_CSS` sets
+  `font-size: var(--rd-size) !important` on every element and
+  `applyReaderFontSize()` writes `--rd-size` from `appearance.fontSize`
+  (10–32 px, default 12). The chosen size therefore applies to the whole
+  text; export fragments with their own sizes are normalized.
 - **Defaults**: documents open **in the reading view** (Dark preset, Serif,
-  14 px); an explicit off-toggle is what persists a document in the preview.
+  12 px); an explicit off-toggle is what persists a document in the preview.
 - **State**: `readerActive`, `readerRequestSeq` (stale-fetch guard),
   `readerPrevZoom` (preview zoom restored on exit); appearance persisted as
   `docsviewer.appearance`.

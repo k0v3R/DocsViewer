@@ -25,12 +25,14 @@
      sanitizer (defence in depth).
   4. **Preserve formatting, override only the look.** The export's `<style>`
      blocks (its class rules for bold/italic/strikethrough/alignment) are kept;
-     our stylesheet overrides `color` and `font-family` with `!important` and
-     the background on `html, body`. **Font size** is implemented by capturing
-     each element's computed size/line-height once and re-applying
-     `base × k` as inline px, so the original hierarchy and line spacing survive.
+     our stylesheet overrides `color`, `font-family`, the line spacing, the
+     **font size** and the background on `html, body`. The size is **one
+     global value**: `font-size: var(--rd-size) !important` on every
+     element, so the chosen size applies to the whole text uniformly —
+     document fragments with their own sizes are normalized too (no
+     per-element scaling, no leftover odd sizes).
   5. **Appearance model**: presets **Dark** (default), **Light**, **Sepia**;
-     **Serif** (Georgia, default) / **Sans**; font size 10–32 px (default 14).
+     **Serif** (Georgia, default) / **Sans**; font size 10–32 px (default 12).
      The export's own page geometry and paragraph spacing are **ignored**: our
      stylesheet zeroes `html/body` margins with `!important`, cancels the
      export's fixed page width (`max-width: none` — the body class caps the

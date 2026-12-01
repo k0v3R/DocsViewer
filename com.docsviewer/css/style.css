@@ -255,15 +255,26 @@ button:disabled:hover { background: transparent; }
   overflow-y: auto;
   padding: 14px 10px;
   background: var(--bg);
+  /* Start page is chrome, not a document: no text selection. */
+  user-select: none;
+  -webkit-user-select: none;
+  /* The hint block fills the leftover height and centers itself in it; a
+     long list simply pushes it down (the panel scrolls), no overlap. */
+  display: flex;
+  flex-direction: column;
 }
 
 .home-panel.hidden { display: none; }
 
-#doc-list { margin-bottom: 10px; }
+#doc-list {
+  flex: none;
+  margin-bottom: 10px;
+}
 
 .home-empty {
   padding: 8px 6px;
   color: var(--fg-dim);
+  text-align: center;
 }
 
 .doc-row {
@@ -295,27 +306,34 @@ button:disabled:hover { background: transparent; }
   text-overflow: ellipsis;
 }
 
-.pin-btn {
+/* Row actions (Feather icons) — visible on row hover only; the space is
+   always reserved so the title never shifts. × removes from recents (left),
+   ★ toggles the pin (right). */
+.row-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 50px;
+  opacity: 0;
+}
+
+.doc-row:hover .row-actions,
+.doc-row:focus-within .row-actions { opacity: 1; }
+
+.row-btn {
   flex: none;
   width: 24px;
   height: 24px;
   color: var(--fg-dim);
 }
 
-.pin-btn svg { width: 13px; height: 13px; }
+.row-btn svg { width: 13px; height: 13px; }
 
-.pin-btn svg path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.3;
-}
+.row-btn.pinned { color: var(--accent); }
 
-.pin-btn.pinned { color: var(--accent); }
-
-.pin-btn.pinned svg path {
-  fill: currentColor;
-  stroke: none;
-}
+.row-btn.pinned svg { fill: currentColor; }
 
 /* Divider between the pinned block and the rest of the list (SPEC §3.6) */
 .doc-list-divider {
@@ -326,6 +344,10 @@ button:disabled:hover { background: transparent; }
 }
 
 .home-hint {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: 10px 6px;
   color: var(--fg-dim);
   text-align: center;

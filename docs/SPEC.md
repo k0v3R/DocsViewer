@@ -1,6 +1,6 @@
 # Functional Specification — Docs Viewer
 
-Version: 0.2.0 · Status: implemented · Panel ID: `com.docsviewer.panel`
+Version: 0.3.0 · Status: implemented · Panel ID: `com.docsviewer.panel`
 
 ## 1. Purpose
 
@@ -27,7 +27,7 @@ panel is deliberately narrow: Google Docs only, read-only, no site sign-in.
 | N1 | Bottom control bar (document open only): open-in-browser + reload (left) · zoom / font size (panel-centered) · reading view + appearance (right) |
 | N2 | Uniform surface palette: address input, toolbars and page share one host-matched background ([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)) |
 | N3 | Local debug install script + signed ZXP build script |
-| N4 | Reading appearance, **on by default for documents**: theme presets (Dark default / Light / Sepia), Serif/Sans font switch (default Serif), font size 10–32 px (default 14 px) — persisted |
+| N4 | Reading appearance, **on by default for documents**: theme presets (Dark default / Light / Sepia), Serif/Sans font switch (default Serif), font size 10–32 px (default 12 px) — persisted |
 
 ### 2.3 Out of scope
 - Any host other than `docs.google.com` ([ADR-0006](adr/ADR-0006-google-docs-only-and-readonly.md) supersedes the earlier open-host policy)
@@ -87,7 +87,14 @@ construction.
 - **Start page** (shown when no document is open): the list of recent
   documents — type-colored icon + file name (never a URL). Clicking a row
   opens the document. Below the list: a short hint (Google Docs only ·
-  read-only · paste a link above).
+  read-only · paste a link above). The start page is chrome: its text
+  **cannot be selected** and **right-click does nothing**; the address input
+  keeps its normal menu (paste) and the document area keeps normal
+  selection/context behaviour. The list is top-aligned; the hint block fills
+  the remaining height and is **vertically centred** in it — when the list
+  grows long the hint is simply **pushed below the list** (10 px gap, the
+  page scrolls) and is never overlapped. An empty list shows a **centred**
+  *No documents yet.*
 - The **bottom control bar** holds **Open in browser** and reload at the left
   edge, the zoom / font-size group **anchored exactly at the panel's center
   line** (not centered between the button clusters), and the **reading view**
@@ -106,8 +113,10 @@ construction.
   most recent first.
 - Unpinned entries are capped at **10**; **pinned** entries never expire and
   always sort to the top of the list, separated from the rest by a divider
-  line. The pin toggle (right of each name) flips the state immediately and
-  persists it.
+  line. Row actions appear **on hover only** (the space is always reserved so
+  names never shift): a **×** removes the document from recents and a
+  **★** toggles the pin (filled in the accent colour when pinned). Both icons
+  change the state immediately and persist it.
 - The list is local to the machine and never leaves it.
 
 ### 3.7 Theming
@@ -137,7 +146,10 @@ construction.
   re-rendered in a sandboxed same-origin frame (`sandbox="allow-same-origin"`,
   deliberately without scripts) carrying `disable-nodejs`: the original
   document is never modified and the remote content cannot execute code.
-  Links inside the reading view open in the default browser.
+  Links inside the reading view open in the default browser. The browser's
+  **context menu is suppressed** there (Back/Forward/Print/View source are
+  meaningless) — except on **selected text**, where right-clicking keeps the
+  selection and the Copy menu works.
 - **Formatting is preserved** (bold, italic, strikethrough, headings, lists,
   tables, images); the export's own page geometry is **ignored**: its page
   margins and its fixed page width (`max-width` on the body class) are
@@ -152,7 +164,9 @@ construction.
     text to the theme's foreground, while **Light keeps the document's
     original colors** (only the typography and page background change);
   - **font family** — Serif (Georgia, default) or Sans (system UI);
-  - **font size** — 10–32 px in 1 px steps, default 14 px, with
+  - **font size** — 10–32 px in 1 px steps, default 12 px, applied
+    **uniformly to the whole text** — fragments that carry their own sizes in
+    the export are normalized, and the label is the real rendered size, with
     `−` / `label` / `+` in the bottom bar and `Ctrl` `=` / `−` / `0`.
 - **Aa** opens the appearance popover (theme swatches, font switch); the
   settings persist under `docsviewer.appearance` and apply to every document.

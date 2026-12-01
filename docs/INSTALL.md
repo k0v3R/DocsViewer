@@ -102,7 +102,7 @@ step fails, and a self-signed personal cert does not need one.
 
 Options on a target machine:
 - **ExManCmd** (Adobe Extension Manager command line, bundled with CEP
-  development): `ExManCmd.exe /install dist\DocsViewer-0.1.0.zxp`
+  development): `ExManCmd.exe /install dist\DocsViewer-0.3.0.zxp`
 - Any third-party ZXP installer (e.g. Anastasiy's Extension Manager)
 - Manual: a `.zxp` is a ZIP — for personal debug installs §2 is simpler.
 

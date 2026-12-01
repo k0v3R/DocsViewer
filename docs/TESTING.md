@@ -57,6 +57,16 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] **×** in the doc bar returns to the start page; the list shows the
       documents opened so far — **names with icons**, no URLs
 - [ ] Open 12+ documents → unpinned entries hold at 10 (oldest dropped)
+- [ ] Start page: text cannot be selected and **right-click does nothing**;
+      the address input still has the normal paste menu
+- [ ] Start-page layout: empty list shows a **centred** *No documents yet.*;
+      with few documents the hint sits **vertically centred** below the list,
+      with many it is pushed below (≈10 px gap, no overlap, the page scrolls)
+- [ ] Hover a row → a **×** and a **★** fade in (Feather icons), the name
+      does not shift; click **★** twice → the row pins (filled star) and
+      unpins
+- [ ] Click the row's **×** → the document disappears from the list and from
+      localStorage; other rows are untouched
 - [ ] **Pin** two entries → they stay on top; open more docs until unpinned
       roll over → pinned ones remain
 - [ ] Visual: a **divider line** separates the pinned block from the rest of
@@ -85,7 +95,7 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 
 - [ ] Open a link-shared **document** → it opens **directly in the reading
       view** (default): the document's text on the **Dark** preset background,
-      Serif font, 14 px, **7 % side / 5 % top-bottom margins** (the export's
+      Serif font, 12 px, **7 % side / 5 % top-bottom margins** (the export's
       own page margins are ignored), no Google chrome; the **book button** on
       the right of the bottom bar toggles back to the Google preview
 - [ ] Line spacing is **1.25** and the gap between paragraphs a consistent
@@ -110,12 +120,17 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       stays coloured), Dark/Sepia recolor it
 - [ ] The **Aa** popover closes on **any click outside it** — on the panel
       chrome **and inside the document area** — and on Escape
-- [ ] Font size: `A−` / `A+` step 10–32 px, the label shows e.g. `14 px`,
-      clicking it resets to 14; `Ctrl` `=` / `−` / `0` do the same
+- [ ] Font size: `A−` / `A+` step 10–32 px, the label shows e.g. `12 px` and
+      **all text uses that size** — headings and any odd-sized fragments from
+      the original included; clicking the label resets to 12; `Ctrl` `=` /
+      `−` / `0` do the same
 - [ ] In reading view the zoom group is replaced by the font group; leaving
       the view restores the zoom group and the saved zoom (e.g. 150 %)
 - [ ] **Reload** re-fetches the export (new edits in Google appear)
 - [ ] Links inside the document open in the default browser, not inside the panel
+- [ ] Right-click the document **background** → no browser menu (no
+      Back/Forward/Print/View source); **select text and right-click it** →
+      the menu appears and the selection stays (Copy works)
 - [ ] Toggle reading view off → the normal Google `/preview` returns
 - [ ] Switch to a spreadsheet / presentation / drawing → the book button is
       disabled (tooltip explains reading view is for documents only)
@@ -136,7 +151,7 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] In reading view: `view.getAttribute('sandbox') === 'allow-same-origin'`
       and `view.contentDocument` is readable; leaving the view removes the
       `sandbox` attribute (the Google preview needs its scripts)
-- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-0.2.0.zxp`, passes the
+- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-0.3.0.zxp`, passes the
       script's `-verify` check, and unpacks as a valid ZIP with the same files
 
 ## 9. Matrix note
