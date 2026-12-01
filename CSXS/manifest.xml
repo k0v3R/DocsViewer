@@ -33,11 +33,12 @@
           <MainPath>./index.html</MainPath>
           <!--
             Cross-site iframe workarounds documented by Adobe (CEP 11.x cookbook / Issues):
-            - SameSite flags restore pre-CEP-11 cookie behavior for embedded sites
-              (NetworkService needed for CEP 10 backward compatibility).
-            - --disable-site-isolation-trials avoids the cross-site iframe UI glitches
-              (tabbing, hover, clipboard) reported as CEP 11 Issue 2.
-            No --enable-nodejs: the extension deliberately runs without Node.js (ADR-0001).
+            the disable-features parameter (SameSiteByDefaultCookies, CookiesWithoutSameSiteMustBeSecure,
+            NetworkService) restores pre-CEP-11 cookie behavior for embedded sites
+            (NetworkService keeps CEP 10 backward compatibility);
+            disable-site-isolation-trials avoids the cross-site iframe UI glitches
+            (tabbing, hover, clipboard) reported as CEP 11 Issue 2.
+            Node.js is deliberately not enabled here (no enable-nodejs parameter; ADR-0001).
           -->
           <CEFCommandLine>
             <Parameter>--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure,NetworkService</Parameter>
