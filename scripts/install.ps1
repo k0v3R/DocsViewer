@@ -48,7 +48,8 @@ Get-ChildItem -Path $src -Force |
 Write-Host "Copied to: $dst"
 
 # Allow loading unsigned extensions (PlayerDebugMode)
-# for all current CEP versions (Premiere 2020 = CSXS 9 ... Premiere 2026 = CSXS 12+).
+# for all current CEP versions (CSXS 9-14; PPRO 14.4/2020 = CSXS.10, current
+# releases = CSXS.12+; 9 and 13-14 are harmless extra coverage).
 foreach ($v in 9..14) {
     $key = "HKCU:\Software\Adobe\CSXS.$v"
     if (-not (Test-Path $key)) {

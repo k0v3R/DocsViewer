@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Reading appearance: **line spacing** control in the **Aa** popover —
+  1–3 in 0.25 steps, default **1.5**, applied to the whole text and
+  persisted with the other appearance settings
+
+### Changed
+- The **Aa** popover is compact (172 px) and its rows fill its width evenly:
+  the theme swatches and the line-spacing controls use aligned equal columns
+  and Sans/Serif split their row in half — no leftover space on the right
+
 ## [0.3.0] — 2026-12-01
 
 Reading-view and start-page refinements on top of 0.2.0.
@@ -154,7 +166,7 @@ First working version: a minimal web-viewer panel for Premiere Pro.
   hatch for sites that refuse embedding
 - Open host policy: any http(s) link loads; per-site URL transforms are added
   on demand only ([ADR-0005](docs/adr/ADR-0005-open-host-policy.md))
-- Panel theming that matches the Premiere appearance via `appSkinColor`,
+- Panel theming that matches the Premiere appearance via `appSkinInfo`,
   including live re-theming on appearance change
 - State persistence (last URL, zoom, recents) across panel reopenings
 - `scripts/install.ps1` / `scripts/uninstall.ps1` (debug install with

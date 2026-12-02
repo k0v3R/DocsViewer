@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>Docs Viewer</title>
-  <link rel="stylesheet" href="css/style.css?v=028">
+  <link rel="stylesheet" href="css/style.css?v=030">
 </head>
 <body>
   <div id="app">
@@ -96,14 +96,20 @@
         <button class="theme-swatch" data-theme="dark" type="button" title="Dark" aria-label="Dark"></button>
       </div>
       <div class="pop-label">Font</div>
-      <div class="pop-row">
+      <div class="pop-row pop-row--font">
         <button class="seg-btn" data-font="sans" type="button">Sans</button>
         <button class="seg-btn" data-font="serif" type="button">Serif</button>
+      </div>
+      <div class="pop-label">Line spacing</div>
+      <div class="pop-row">
+        <button id="line-down" type="button" class="seg-btn line-step" title="Tighter lines" aria-label="Tighter lines">&minus;</button>
+        <button id="line-value" type="button" class="line-value" title="Reset line spacing (1.5)" aria-label="Reset line spacing">1.5</button>
+        <button id="line-up" type="button" class="seg-btn line-step" title="Looser lines" aria-label="Looser lines">+</button>
       </div>
     </div>
 
   </div>
   <script src="js/CSInterface.js"></script>
-  <script src="js/main.js?v=028"></script>
+  <script src="js/main.js?v=030"></script>
 </body>
 </html>

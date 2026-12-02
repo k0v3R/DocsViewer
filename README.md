@@ -42,9 +42,10 @@ nothing can be edited from the panel.
 - **Page zoom** 25 %–300 % — buttons, keyboard (`Ctrl` `=` / `−` / `0`), persists between sessions
 - **Reading view** (documents only, **the default way documents open**) — the
   document re-rendered with the panel's own stylesheet: theme presets
-  (**Dark** default / Light / Sepia), font size 10–32 px (default 14),
-  **Serif** default; bold/italic/strikethrough, lists, tables and images stay
-  as in the original, and the document itself is never modified
+  (**Dark** default / Light / Sepia), font size 10–32 px (default 12),
+  **Serif** default, line spacing 1–3 (default 1.5, step 0.25);
+  bold/italic/strikethrough, lists, tables and images stay as in the
+  original, and the document itself is never modified
   ([ADR-0008](docs/adr/ADR-0008-reader-mode.md))
 - **Compact bottom bar** (document open only) — open in browser · reload on
   the left, zoom / font size exactly centered, reading view · Aa on the right
@@ -79,8 +80,9 @@ To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 3. Zoom with `−` / `+` buttons or `Ctrl` `=` / `−` / `0`; click the percentage to reset to 100 %.
 4. Documents open **in the reading view** — Dark theme, serif text at 12 px
    with wide margins; the **book button** switches between it and Google's raw
-   preview, **Aa** offers the theme presets (Dark / Light / Sepia) and the
-   Serif/Sans switch, `A−` / `A+` change the text size.
+   preview, **Aa** offers the theme presets (Dark / Light / Sepia), the
+   Serif/Sans switch and the line-spacing control (1–3, step 0.25); `A−` /
+   `A+` change the text size.
 5. Pin the documents you always need — they stay on the start page no matter
    how many others you open.
 

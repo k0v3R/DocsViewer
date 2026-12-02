@@ -34,6 +34,10 @@
   var FONT_MAX = 32;
   var FONT_DEFAULT = 12;       // default reading size; one size for all text
                                // (READER_CSS sets font-size: var(--rd-size))
+  var LINE_MIN = 1;            // reader line spacing range (Aa popover)
+  var LINE_MAX = 3;
+  var LINE_STEP = 0.25;
+  var LINE_DEFAULT = 1.5;
   var EXPORT_MAX_BYTES = 4 * 1024 * 1024;
   var EXPORT_TIMEOUT_MS = 15000;
   var READER_THEMES = {
@@ -80,6 +84,9 @@
   var btnReader = document.getElementById('btn-reader');
   var btnAppearance = document.getElementById('btn-appearance');
   var appearancePop = document.getElementById('appearance-pop');
+  var btnLineDown = document.getElementById('line-down');
+  var btnLineUp = document.getElementById('line-up');
+  var btnLineValue = document.getElementById('line-value');
   var viewport = document.getElementById('viewport');
   var homePanel = document.getElementById('home');
   var docList = document.getElementById('doc-list');
@@ -563,7 +570,7 @@
        Text COLOR is overridden only on the dark/sepia presets (rd-recolor):
        the Light theme keeps the document's original colors. */
     'body, body * { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif !important;',
-    '  line-height: 1.25 !important;',
+    '  line-height: var(--rd-line, 1.5) !important;',
     '  font-size: var(--rd-size, 12px) !important; }',
     'body { color: var(--rd-fg, #d0d0d0) !important; }',
     'html.rd-recolor body, html.rd-recolor body * { color: var(--rd-fg, #d0d0d0) !important; }',
@@ -609,8 +616,16 @@
 
   function normalizeAppearance(raw) {
     var a = (raw && typeof raw === 'object') ? raw : {};
-    var fontSize = Math.round(Number(a.fontSize));
+    var fontSize = (a.fontSize === null || a.fontSize === undefined)
+      ? FONT_DEFAULT                      // null must not clamp to the minimum
+      : Math.round(Number(a.fontSize));
     if (!isFinite(fontSize)) { fontSize = FONT_DEFAULT; }
+    var lineHeight = (a.lineHeight === null || a.lineHeight === undefined)
+      ? LINE_DEFAULT
+      : Number(a.lineHeight);
+    if (!isFinite(lineHeight)) { lineHeight = LINE_DEFAULT; }
+    lineHeight = Math.min(LINE_MAX, Math.max(LINE_MIN,
+      Math.round(lineHeight / LINE_STEP) * LINE_STEP));
     var theme = a.theme;
     // The old "panel" preset is gone; anything unknown (including it) → Dark.
     if (!READER_THEMES[theme]) { theme = 'dark'; }
@@ -620,6 +635,7 @@
       reader: a.reader !== false,
       theme: theme,
       fontSize: Math.min(FONT_MAX, Math.max(FONT_MIN, fontSize)),
+      lineHeight: lineHeight,
       serif: a.serif !== false
     };
   }
@@ -678,7 +694,8 @@
     var colors = readerThemeColors();
     var vars = '--rd-bg:' + colors.bg + ';--rd-fg:' + colors.fg +
       ';--rd-thumb:' + colors.thumb + ';--rd-thumb-hover:' + colors.thumbHover +
-      ';--rd-size:' + appearance.fontSize + 'px';
+      ';--rd-size:' + appearance.fontSize + 'px' +
+      ';--rd-line:' + appearance.lineHeight;
     var cls = [];
     if (appearance.serif) { cls.push('rd-serif'); }
     if (appearance.theme !== 'light') { cls.push('rd-recolor'); }
@@ -708,6 +725,7 @@
     root.style.setProperty('--rd-thumb', colors.thumb);
     root.style.setProperty('--rd-thumb-hover', colors.thumbHover);
     root.style.setProperty('--rd-size', appearance.fontSize + 'px');
+    root.style.setProperty('--rd-line', String(appearance.lineHeight));
     root.classList.toggle('rd-serif', appearance.serif);
     // Light keeps the document's own text colors; dark/sepia recolor it.
     root.classList.toggle('rd-recolor', appearance.theme !== 'light');
@@ -847,6 +865,30 @@
     updateReaderUi();
   }
 
+  function formatLine(value) {
+    return String(Math.round(value * 100) / 100);
+  }
+
+  /* Line spacing: one global value, 1–3 in 0.25 steps (Aa popover). */
+  function setLineHeight(value) {
+    var next = Math.min(LINE_MAX, Math.max(LINE_MIN,
+      Math.round(value / LINE_STEP) * LINE_STEP));
+    if (next === appearance.lineHeight) { return; }
+    appearance.lineHeight = next;
+    store('appearance', appearance);
+    var doc = readerDoc();
+    if (doc && doc.documentElement) {
+      doc.documentElement.style.setProperty('--rd-line', String(next));
+    }
+    updateLineUi();
+  }
+
+  function updateLineUi() {
+    btnLineValue.textContent = formatLine(appearance.lineHeight);
+    btnLineDown.disabled = appearance.lineHeight <= LINE_MIN + 0.001;
+    btnLineUp.disabled = appearance.lineHeight >= LINE_MAX - 0.001;
+  }
+
   function setReaderTheme(theme) {
     if (!READER_THEMES[theme]) { theme = 'dark'; }
     appearance.theme = theme;
@@ -871,6 +913,7 @@
     for (var j = 0; j < segs.length; j++) {
       segs[j].classList.toggle('active', segs[j].getAttribute('data-font') === (appearance.serif ? 'serif' : 'sans'));
     }
+    updateLineUi();
   }
 
   function toggleAppearancePop(show) {
@@ -1096,6 +1139,10 @@
     btnFontIn.addEventListener('click', function () { setFontSize(appearance.fontSize + 1); });
     btnFontOut.addEventListener('click', function () { setFontSize(appearance.fontSize - 1); });
     btnFontLabel.addEventListener('click', function () { setFontSize(FONT_DEFAULT); });
+
+    btnLineUp.addEventListener('click', function () { setLineHeight(appearance.lineHeight + LINE_STEP); });
+    btnLineDown.addEventListener('click', function () { setLineHeight(appearance.lineHeight - LINE_STEP); });
+    btnLineValue.addEventListener('click', function () { setLineHeight(LINE_DEFAULT); });
     btnReader.addEventListener('click', function () { setReader(!readerActive); });
     btnAppearance.addEventListener('click', function (event) {
       event.stopPropagation();

@@ -98,9 +98,11 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       Serif font, 12 px, **7 % side / 5 % top-bottom margins** (the export's
       own page margins are ignored), no Google chrome; the **book button** on
       the right of the bottom bar toggles back to the Google preview
-- [ ] Line spacing is **1.25** and the gap between paragraphs a consistent
-      **1.5 em**, regardless of the original document's paragraph spacing;
-      list indents still line up
+- [ ] Line spacing defaults to **1.5**; in the **Aa** popover `−` / `+` step
+      it by **0.25** from 1 to 3 (buttons disable at the ends), the value
+      resets to 1.5 — the change is instant and applies to the whole text
+- [ ] The gap between paragraphs stays a consistent **1.5 em**, regardless
+      of the original document's paragraph spacing; list indents still line up
 - [ ] A document with **comments** shows no `[a]`/`[b]` markers and no
       comment text at the end — comments are ignored entirely
 - [ ] Widen the panel: the text keeps reflowing to the full width — the
@@ -120,6 +122,9 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       stays coloured), Dark/Sepia recolor it
 - [ ] The **Aa** popover closes on **any click outside it** — on the panel
       chrome **and inside the document area** — and on Escape
+- [ ] The **Aa** popover is compact and its rows fill its width evenly — no
+      empty strip on the right (theme swatches and line-spacing columns align,
+      Sans/Serif split the row in half)
 - [ ] Font size: `A−` / `A+` step 10–32 px, the label shows e.g. `12 px` and
       **all text uses that size** — headings and any odd-sized fragments from
       the original included; clicking the label resets to 12; `Ctrl` `=` /

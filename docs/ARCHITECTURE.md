@@ -77,8 +77,9 @@ the viewer:
 │   └── #zoomer  ← transform: scale(--zoom), box = 100% * --zoom-fit
 │       └── <iframe disable-nodejs>   Google preview — or (reader) about:srcdoc
 ├── #controls-row (bottom bar, doc mode only)
-│     open-in-browser · reload — [zoom−/label/zoom+ | font−/label/font+] — book(reader) · Aa
-└── #appearance-pop (reader only)     theme swatches · Serif/Sans
+│     open-in-browser · reload — [zoom−/label/zoom+ | font−/label/font+] — Aa · book(reader)
+└── #appearance-pop (reader only)     theme swatches · Serif/Sans · line spacing
+                                      (equal-column grid rows filling the width)
 ```
 
 The center group swaps by mode: **zoom** in the Google preview, **font size**
@@ -102,7 +103,7 @@ Single vanilla ES2017 module, no dependencies. Areas:
 | Session stack | `historyStack`/`histPos` — kept internally so reload and open-in-browser always reference the document on screen |
 | Title fetch | `fetchDocTitle()` — `cep_node.require('https')` GET of the preview page, `<title>` extraction (256 KB cap, 8 s timeout, ≤ 3 redirects), entity decoding, `- Google …` suffix strip |
 | Zoom | `setZoom(z)` writes the `--zoom`/`--zoom-fit` CSS vars; range 25–300 %, persisted |
-| Reading view | `enterReader()/clearReaderState()/setReader()` — export GET, sanitize, `srcdoc` sandbox, appearance vars, per-element font scaling (§5) |
+| Reading view | `enterReader()/clearReaderState()/setReader()` — export GET, sanitize, `srcdoc` sandbox, appearance vars, one global font size (§5) |
 | Fallback | `cep.util.openURLInDefaultBrowser(url)` |
 | Theming | `applyHostTheme()` via CSInterface — uniform surfaces, live on `ThemeColorChanged` |
 
@@ -180,9 +181,10 @@ enterReader()
   page margins and its fixed page width (`max-width` on the body class,
   ~451 pt) are overridden, and the body gets **7 % side / 5 % top-bottom
   padding**, driven by CSS vars on the reader's `<html>`. Typography is
-  normalized too: **`line-height: 1.25 !important`** on every element and a
-  **1.5 em gap between top-level blocks** (the export's own paragraph
-  padding is zeroed; horizontal list indents stay). Colors: `--rd-fg` is
+  normalized too: **`line-height: var(--rd-line, 1.5) !important`** on every
+  element (adjustable 1–3 in 0.25 steps in the Aa popover) and a **1.5 em
+  gap between top-level blocks** (the export's own paragraph padding is
+  zeroed; horizontal list indents stay). Colors: `--rd-fg` is
   forced onto every element only when the reader's `<html>` carries
   **`rd-recolor`** (Dark/Sepia); the **Light** theme leaves the document's
   own text colors alone. **Comments are stripped**
@@ -194,6 +196,9 @@ enterReader()
   `applyReaderFontSize()` writes `--rd-size` from `appearance.fontSize`
   (10–32 px, default 12). The chosen size therefore applies to the whole
   text; export fragments with their own sizes are normalized.
+- **Line spacing**: the same pattern — `--rd-line` (default 1.5, step 0.25,
+  range 1–3) is written by `applyReaderTheme()`/`setLineHeight()` from the
+  Aa popover; `--rd-line` drives `line-height` on every element.
 - **Defaults**: documents open **in the reading view** (Dark preset, Serif,
   12 px); an explicit off-toggle is what persists a document in the preview.
 - **State**: `readerActive`, `readerRequestSeq` (stale-fetch guard),
@@ -211,7 +216,7 @@ All state is in the extension's CEP localStorage profile (per-user, on disk):
 | `docsviewer.docs` | JSON array of document entries `{id, type, title, url, pinned, openedAt}`; pinned first, most-recent rest, unpinned capped at 10 |
 | `docsviewer.lastDoc` | id of the document to resume on panel open (cleared by ×/Home) |
 | `docsviewer.zoom` | last zoom factor |
-| `docsviewer.appearance` | reading view settings `{ reader, theme, fontSize, serif }`, defaults `{ true, dark, 14, serif }` |
+| `docsviewer.appearance` | reading view settings `{ reader, theme, fontSize, lineHeight, serif }`, defaults `{ true, dark, 12, 1.5, serif }` |
 
 (The pre-0.1.1 `recents`/`lastUrl` keys are removed on startup.)
 

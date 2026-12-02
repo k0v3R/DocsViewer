@@ -25,9 +25,9 @@ panel is deliberately narrow: Google Docs only, read-only, no site sign-in.
 | # | Requirement |
 |---|---|
 | N1 | Bottom control bar (document open only): open-in-browser + reload (left) · zoom / font size (panel-centered) · reading view + appearance (right) |
-| N2 | Uniform surface palette: address input, toolbars and page share one host-matched background ([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)) |
+| N2 | Uniform surface palette: toolbars and page share one host-matched background; the address input stays a fixed dark inset ([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)) |
 | N3 | Local debug install script + signed ZXP build script |
-| N4 | Reading appearance, **on by default for documents**: theme presets (Dark default / Light / Sepia), Serif/Sans font switch (default Serif), font size 10–32 px (default 12 px) — persisted |
+| N4 | Reading appearance, **on by default for documents**: theme presets (Dark default / Light / Sepia), Serif/Sans font switch (default Serif), font size 10–32 px (default 12 px), line spacing 1–3 in 0.25 steps (default 1.5) — persisted |
 
 ### 2.3 Out of scope
 - Any host other than `docs.google.com` ([ADR-0006](adr/ADR-0006-google-docs-only-and-readonly.md) supersedes the earlier open-host policy)
@@ -154,9 +154,10 @@ construction.
   tables, images); the export's own page geometry is **ignored**: its page
   margins and its fixed page width (`max-width` on the body class) are
   overridden — the text always spans the panel with the panel's **7 % side
-  and 5 % top/bottom margins**; **line spacing is 1.25** and the **gap
-  between paragraphs 1.5 em** (the export's own paragraph spacing is
-  overridden). **Google Docs comments are removed** — neither the superscript
+  and 5 % top/bottom margins**; **line spacing is 1.5 by default and
+  adjustable** (1–3 in 0.25 steps in the **Aa** popover, applied to the
+  whole text) and the **gap between paragraphs 1.5 em** (the export's own
+  paragraph spacing is overridden). **Google Docs comments are removed** — neither the superscript
   `[a]` markers nor the comment blocks at the end of the export are shown.
   The reader scrollbar is styled like Premiere's (thin, **square**, flat, no
   arrow buttons); the panel changes only:
@@ -167,9 +168,15 @@ construction.
   - **font size** — 10–32 px in 1 px steps, default 12 px, applied
     **uniformly to the whole text** — fragments that carry their own sizes in
     the export are normalized, and the label is the real rendered size, with
-    `−` / `label` / `+` in the bottom bar and `Ctrl` `=` / `−` / `0`.
-- **Aa** opens the appearance popover (theme swatches, font switch); the
-  settings persist under `docsviewer.appearance` and apply to every document.
+    `−` / `label` / `+` in the bottom bar and `Ctrl` `=` / `−` / `0`;
+  - **line spacing** — 1–3 in 0.25 steps, default 1.5, set in the **Aa**
+    popover (`−` / value / `+`, the value resets to 1.5) with the same
+    whole-text effect.
+- **Aa** opens the appearance popover (theme swatches, font switch, line
+  spacing); the settings persist under `docsviewer.appearance` and apply to
+  every document. The popover is compact (172 px) and its rows are equal-column
+  grids: every row fills the popover's full width evenly — no leftover space
+  on the right.
   The popover closes on **any click outside it** — on the panel chrome, in the
   document area (the reader frame reports clicks back to the panel) — and on
   Escape.

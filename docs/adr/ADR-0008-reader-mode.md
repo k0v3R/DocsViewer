@@ -30,16 +30,19 @@
      global value**: `font-size: var(--rd-size) !important` on every
      element, so the chosen size applies to the whole text uniformly —
      document fragments with their own sizes are normalized too (no
-     per-element scaling, no leftover odd sizes).
+     per-element scaling, no leftover odd sizes). Line spacing is the same
+     kind of global value (`--rd-line`), adjustable in the Aa popover.
   5. **Appearance model**: presets **Dark** (default), **Light**, **Sepia**;
-     **Serif** (Georgia, default) / **Sans**; font size 10–32 px (default 12).
+     **Serif** (Georgia, default) / **Sans**; font size 10–32 px (default 12);
+     line spacing 1–3 in 0.25 steps (default 1.5).
      The export's own page geometry and paragraph spacing are **ignored**: our
      stylesheet zeroes `html/body` margins with `!important`, cancels the
      export's fixed page width (`max-width: none` — the body class caps the
      page at 451.4 pt, which used to freeze the right margin on wide panels),
      gives the body **7 % side and 5 % top/bottom padding** — the only page
-     inset — sets **`line-height: 1.25` everywhere** and replaces the
-     document's paragraph spacing with a **1.5 em gap between top-level
+     inset — sets **`line-height: var(--rd-line)` everywhere** (default
+     **1.5**, adjustable 1–3 in 0.25 steps from the Aa popover) and replaces
+     the document's paragraph spacing with a **1.5 em gap between top-level
      blocks** (horizontal list indents kept). Text **color is overridden
      only on Dark and Sepia**; the Light preset keeps the document's own
      colors. **Google Docs comments are not

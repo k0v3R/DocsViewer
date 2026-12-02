@@ -161,7 +161,7 @@ button:disabled:hover { background: transparent; }
   right: 6px;
   bottom: 40px;
   z-index: 10;
-  min-width: 190px;
+  min-width: 172px;
   padding: 8px 10px 10px;
   background: var(--bg-toolbar);
   border: 1px solid var(--border);
@@ -179,10 +179,20 @@ button:disabled:hover { background: transparent; }
   letter-spacing: 0.06em;
 }
 
-.pop-row { display: flex; align-items: center; gap: 6px; }
+/* Each row is a 3-column grid with equal columns, so Theme swatches, the
+   line-spacing − value + controls and the Sans/Serif pair all fill the
+   popover width evenly — no leftover space on the right. */
+.pop-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+
+.pop-row--font { grid-template-columns: 1fr 1fr; }
 
 .theme-swatch {
-  width: 30px;
+  width: auto;
   height: 24px;
   padding: 0;
   border: 1px solid var(--border-input);
@@ -210,6 +220,21 @@ button:disabled:hover { background: transparent; }
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+
+/* Line-spacing row: − value + (value is the reset button); all three
+   columns are the same width as the Theme swatch columns */
+.seg-btn.line-step { padding: 0; }
+
+.line-value {
+  width: auto;
+  height: 24px;
+  padding: 0 6px;
+  color: var(--fg-dim);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border-input);
+  border-radius: 3px;
 }
 
 /* ------------------------------------------------------- document bar (row 1 in doc mode) */
