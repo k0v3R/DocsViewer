@@ -22,3 +22,8 @@ com.docsviewer/mimetype
 
 # --- Agent session state ---
 .zcode/
+
+# --- Accidental local packages (the runtime has none) ---
+node_modules/
+package.json
+package-lock.json

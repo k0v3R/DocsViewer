@@ -10,8 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Reading appearance: **line spacing** control in the **Aa** popover —
   1–3 in 0.25 steps, default **1.5**, applied to the whole text and
   persisted with the other appearance settings
+- GitHub community set: contributing guide, security policy, code of
+  conduct, issue/PR templates, static CI, social preview
+- docs/PRIVACY.md — exact network activity and local state
+- NOTICE — third-party terms (Adobe CSInterface.js, Feather icons)
+- README screenshots of the actual panel UI
 
 ### Changed
+- LICENSE no longer claims `js/CSInterface.js` is MIT-relicensed: the Adobe
+  file is included unmodified and remains under Adobe's own terms (NOTICE)
 - The **Aa** popover is compact (172 px) and its rows fill its width evenly:
   the theme swatches and the line-spacing controls use aligned equal columns
   and Sans/Serif split their row in half — no leftover space on the right

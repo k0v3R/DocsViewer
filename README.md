@@ -1,64 +1,57 @@
+<div align="center">
+
 # Docs Viewer
 
-A minimal **CEP panel for Adobe Premiere Pro** that is a focused, **read-only
-Google Docs reader**: paste a public Google Docs link and read the document
-right inside the editing UI — no window switching, no setup.
+**A focused, read-only Google Docs reader for Adobe Premiere Pro.**
 
-```
-Start page                            Document open
-┌────────────────────────────────┐   ┌────────────────────────────────┐
-│ [ Paste a Google Docs link  Go ] │   │ [ 📄 Shot list v2 ………… × ] │  title + close
-├────────────────────────────────┤   ├────────────────────────────────┤
-│  📄 Shot list v2        ★      │   │                                │
-│  📗 Budget 2026         ★      │   │   the document                 │  read-only
-│                                │   │   (reading view by default)    │  rendering
-│  Paste a link above…           │   │                                │
-└────────────────────────────────┘   ├────────────────────────────────┤
-  no bottom bar                       │ ⧉ ↻   A− 12 px A+   Aa 📖 │  bottom bar
-                                     └────────────────────────────────┘  (doc only)
-```
+Paste a public Google Docs link and read it inside the editing UI —
+no window switching, no sign-in, nothing to install.
+
+[![Version](https://img.shields.io/badge/version-0.3.0-2d8ceb?style=flat-square)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-MIT-2d8ceb?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square)](docs/INSTALL.md)
+[![Premiere Pro](https://img.shields.io/badge/Premiere%20Pro-14.4%2B-2d8ceb?style=flat-square)](docs/INSTALL.md)
+[![CEP](https://img.shields.io/badge/CEP-10--12-8f8f8f?style=flat-square)](docs/ARCHITECTURE.md)
+[![No dependencies](https://img.shields.io/badge/dependencies-none-3fb950?style=flat-square)](com.docsviewer/js/main.js)
+
+[Quick start](#quick-start) ·
+[Screenshots](#screenshots) ·
+[How it works](#how-it-works) ·
+[Privacy](#privacy--security) ·
+[Documentation](#documentation) ·
+[Contributing](#contributing)
+
+</div>
+
+![Reading view in Docs Viewer](docs/screenshots/reader-wide.png)
 
 ## Why
 
-Editing with a script, brief or shot-list open in a browser tab means constant
-alt-tabbing. This panel puts the document *inside* Premiere, docked next to the
-timeline or the project panel. The prime rule: **documents are read-only
-here** — every link is loaded in Google's read-only `/preview` form, so
-nothing can be edited from the panel.
+Editing with a script, brief or shot list open in a browser tab means constant
+alt-tabbing. Docs Viewer puts the document *inside* Premiere, docked next to
+the timeline or the project panel.
+
+The prime rule: **documents are read-only here.** Every link is loaded in
+Google's read-only `/preview` form (or re-rendered from its HTML export in the
+reading view), so nothing can be edited from the panel — by construction, not
+by policy.
 
 ## Features
 
-- **Google Docs only, read-only by construction** — any docs.google.com link
-  (`/edit`, `/view`, …) is rewritten to the canonical `/preview` form; other
-  hosts are rejected ([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md))
-- **All four doc types** — documents, spreadsheets, presentations, drawings,
-  each with its Google-colored icon
-- **Real document titles** — resolved via Premiere's built-in Node runtime
-  (nothing to install); the title replaces the address bar, **×** closes the
-  document
-- **Start page with recent documents** — names, last 10; hover a row for a
-  **×** (remove from recents) and a **★** (pin — pinned documents never
-  expire and always stay on top)
-- **Page zoom** 25 %–300 % — buttons, keyboard (`Ctrl` `=` / `−` / `0`), persists between sessions
-- **Reading view** (documents only, **the default way documents open**) — the
-  document re-rendered with the panel's own stylesheet: theme presets
-  (**Dark** default / Light / Sepia), font size 10–32 px (default 12),
-  **Serif** default, line spacing 1–3 (default 1.5, step 0.25);
-  bold/italic/strikethrough, lists, tables and images stay as in the
-  original, and the document itself is never modified
-  ([ADR-0008](docs/adr/ADR-0008-reader-mode.md))
-- **Compact bottom bar** (document open only) — open in browser · reload on
-  the left, zoom / font size exactly centered, reading view · Aa on the right
-  (no back/forward: previews are single-page, recall is the start page's job)
-- **Premiere look, uniform surfaces** — panel colors auto-match the host
-  theme, and all surfaces share one background
-  ([ADR-0007](docs/adr/ADR-0007-uniform-surface-palette.md))
-- **"Open in browser"** fallback button
-- Zero external dependencies: pure HTML/CSS/JS on CEP's built-in Chromium
+| | Feature | What you get |
+|---|---|---|
+| 🔒 | **Read-only by construction** | Only `docs.google.com` links of the four doc types; every URL is rewritten to its canonical `/preview` form. Other hosts are rejected with a clear notice. |
+| 📄 | **All four doc types** | Documents, spreadsheets, presentations, drawings — each with its Google-colored icon. |
+| 🕐 | **Start page with recents & pins** | Real document titles, last 10 unpinned; pinned documents never expire and always stay on top. Hover a row for **×** (remove) and **★** (pin). |
+| 📖 | **Reading view** (documents, on by default) | The document re-rendered with the panel's own stylesheet: **Dark** (default) / Light / Sepia, Serif/Sans, font size 10–32 px, line spacing 1–3. Bold, italic, lists, tables and images stay as in the original. |
+| 🔍 | **Page zoom 25–300 %** | Buttons or `Ctrl` `=` / `−` / `0`; persists between sessions. In reading view the same keys change the font size. |
+| 🎨 | **Premiere look** | Panel colors auto-match the host theme; all surfaces share one background. |
+| 🌐 | **Open in browser** | Escape hatch on the bottom bar. |
+| 📦 | **Zero dependencies** | Pure HTML/CSS/JS on CEP's built-in Chromium. No npm, no bundler, no native binaries. |
 
-## Quick start (local, unsigned)
+## Quick start
 
-Requirements: Windows, Premiere Pro 2020 (14.4) or newer.
+Requirements: **Windows 10/11**, **Premiere Pro 2020 (14.4) or newer**.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
@@ -66,40 +59,100 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 
 The script copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.docsviewer`
 and enables `PlayerDebugMode` for CEP 9–14 (required to run unsigned
-extensions). Then restart Premiere Pro and open
+extensions). Then **restart Premiere Pro** and open
 **Window → Extensions → Docs Viewer**.
 
 To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 [docs/INSTALL.md](docs/INSTALL.md).
 
+## Screenshots
+
+*Panel UI in Chromium. Document titles and the live Google export need
+Premiere's embedded Node; the reading-view shots use a sample document.*
+
+| Start page | Reading view |
+|---|---|
+| ![Start page with recent documents and pins](docs/screenshots/start-page.png) | ![Reading view, dark theme](docs/screenshots/reader-dark.png) |
+
+| Appearance popover | Non-Google link rejected |
+|---|---|
+| ![Appearance popover: theme, font, line spacing](docs/screenshots/appearance-popover.png) | ![Only Google Docs links can be opened](docs/screenshots/rejected-link.png) |
+
+**Reading themes.** Dark and Sepia recolor the text; Light keeps the
+document's original colors.
+
+![Dark, Light and Sepia reading themes](docs/screenshots/themes.png)
+
 ## Usage
 
 1. Copy a link to a document shared as *"anyone with the link can view"*.
 2. Paste it on the start page, press **Enter** / **Go** — the address field
-   becomes the document title; **×** (or the home button) closes it.
-3. Zoom with `−` / `+` buttons or `Ctrl` `=` / `−` / `0`; click the percentage to reset to 100 %.
-4. Documents open **in the reading view** — Dark theme, serif text at 12 px
-   with wide margins; the **book button** switches between it and Google's raw
-   preview, **Aa** offers the theme presets (Dark / Light / Sepia), the
-   Serif/Sans switch and the line-spacing control (1–3, step 0.25); `A−` /
-   `A+` change the text size.
+   becomes the document title; **×** (or the home button) closes the document.
+3. Documents open **in the reading view** — Dark theme, serif text. The
+   **book button** switches between it and Google's raw preview; **Aa** opens
+   theme presets (Dark / Light / Sepia), the Serif/Sans switch and the
+   line-spacing control; `A−` / `A+` change the text size.
+4. Zoom the Google preview with `−` / `+` or `Ctrl` `=` / `−` / `0`; click the
+   percentage to reset to 100 %.
 5. Pin the documents you always need — they stay on the start page no matter
    how many others you open.
 
 > Only Google Docs links are supported (all four doc types). Documents must be
 > link-shared; login-required documents are out of scope by design — and the
-> panel never opens an editable URL, only Google's read-only `/preview`.
+> panel never opens an editable URL, only Google's read-only `/preview` or a
+> sanitized HTML export.
+
+## How it works
+
+A CEP panel is an HTML page in Premiere's embedded Chromium. Docs Viewer
+keeps its own UI (start page, document bar, controls) and renders the
+document in an `<iframe>`:
+
+- **Google preview** — cross-origin, so it cannot be restyled; zoom is a CSS
+  transform of the frame itself.
+- **Reading view** — the document's HTML export is fetched once through
+  Premiere's embedded Node runtime, sanitized (scripts stripped,
+  `sandbox="allow-same-origin"` without `allow-scripts`, `disable-nodejs` on
+  the frame) and re-rendered with the panel's stylesheet. The original
+  document is never modified.
+
+Document titles are resolved with one unauthenticated GET of the `/preview`
+page via the same embedded Node runtime. The remote Google page never gains
+Node access.
+
+The full design, including the ADRs that record *why*, lives in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Privacy & security
+
+**No analytics, no telemetry, no accounts.** State (recents, pins, zoom,
+appearance) stays in the extension's local CEP profile and never leaves the
+machine. See [docs/PRIVACY.md](docs/PRIVACY.md) for the exact network calls.
+
+Per opened document the panel itself performs at most two unauthenticated
+GETs (no cookies, no credentials):
+
+1. the `/preview` page, to read the document title;
+2. the HTML export (`…/export?format=html`) — only when the reading view is
+   used.
+
+Rendering the Google preview is a normal browser request to Google, as in any
+browser. The reading view runs remote content with scripts disabled, in a
+sandboxed same-origin frame, with `disable-nodejs`; scripts, event handlers
+and `javascript:` URLs are stripped as defence in depth.
 
 ## Known limitations
 
 - Sites other than Google Docs are rejected by design
-  ([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md))
-- Documents render in Google's read-only preview — formatting is close to, but
-  not identical to, the full editor
+  ([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md)).
+- Documents render in Google's read-only preview or in the reading-view
+  snapshot — formatting is close to, but not identical to, the full editor.
 - Keyboard zoom shortcuts work while the panel UI has focus; after clicking
-  inside the document use the toolbar buttons
+  inside the document use the toolbar buttons.
 - Reading view is documents-only and shows a snapshot (Reload re-fetches);
-  documents whose owner disallows downloads fall back to the Google preview
+  documents whose owner disallows downloads fall back to the Google preview.
+- Windows only (the install/build scripts are PowerShell). The panel itself
+  is plain HTML/JS and would load on macOS with a manual copy + debug mode.
 
 ## Documentation
 
@@ -109,8 +162,11 @@ To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the panel works inside CEP/CEF |
 | [docs/INSTALL.md](docs/INSTALL.md) | Install, debug mode, ZXP packaging & signing |
 | [docs/TESTING.md](docs/TESTING.md) | Manual verification checklist |
-| [docs/adr/](docs/adr/) | Architecture Decision Records |
+| [docs/PRIVACY.md](docs/PRIVACY.md) | Network activity, local state, what is *not* collected |
+| [docs/adr/](docs/adr/) | Architecture Decision Records (0001–0008) |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, conventions, ADR process |
+| [SECURITY.md](SECURITY.md) | Reporting a vulnerability; supported scope |
 
 ## Project structure
 
@@ -122,15 +178,40 @@ To remove: `scripts\uninstall.ps1`. For ZXP packaging see
 │   ├── css/style.css      # host-matched theme, uniform surfaces
 │   └── js/                # CSInterface.js (Adobe API) + main.js (all logic)
 ├── scripts/               # install / uninstall / ZXP build (PowerShell)
-└── docs/                  # documentation set
+├── docs/                  # documentation set + screenshots
+└── .github/               # issue/PR templates, CI, social preview
 ```
 
-## References
+## Contributing
 
-- [Adobe-CEP/CEP-Resources](https://github.com/Adobe-CEP/CEP-Resources) — official docs, CSInterface.js, ZXPSignCMD
-- [CEP 12 HTML Extension Cookbook](https://github.com/Adobe-CEP/CEP-Resources/blob/master/CEP_12.x/Documentation/CEP%2012%20HTML%20Extension%20Cookbook.md)
-- [Adobe-CEP/Samples](https://github.com/Adobe-CEP/Samples) — PProPanel, Redirect samples
+Pull requests are welcome. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first — it covers the ES2017/Chromium-76
+baseline, the no-bundler rule, the ADR process for architectural changes and
+the manual test checklist. For security issues, see
+[SECURITY.md](SECURITY.md) — please do not open a public issue.
+
+## Legal
+
+Docs Viewer is an independent open-source panel. It is **not affiliated with,
+endorsed by, or sponsored by Adobe Inc. or Google LLC.**
+
+Adobe, Premiere Pro, Google, Google Docs, Google Sheets, Google Slides and
+Google Drawings are trademarks of their respective owners. Google Docs
+type icons in this panel are original approximations, not Google brand
+artwork.
+
+Third-party components remain under their own terms — see [NOTICE](NOTICE).
+`js/CSInterface.js` is Adobe's file, included unmodified from
+[Adobe-CEP/CEP-Resources](https://github.com/Adobe-CEP/CEP-Resources).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Original code is released under the [MIT License](LICENSE).
+
+## Acknowledgements
+
+- [Adobe-CEP/CEP-Resources](https://github.com/Adobe-CEP/CEP-Resources) —
+  official docs, CSInterface.js, ZXPSignCmd
+- [CEP 12 HTML Extension Cookbook](https://github.com/Adobe-CEP/CEP-Resources/blob/master/CEP_12.x/Documentation/CEP%2012%20HTML%20Extension%20Cookbook.md)
+- [Adobe-CEP/Samples](https://github.com/Adobe-CEP/Samples) — PProPanel, Redirect samples
+- [Feather](https://feathericons.com/) — start-page row icons (MIT)

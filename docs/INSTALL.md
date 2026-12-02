@@ -93,6 +93,11 @@ The script:
 3. Signs `com.docsviewer/` directly into `dist\DocsViewer-<version>.zxp`
    and verifies the signature with `-verify`.
 
+The default certificate password is a build convenience for a **personal
+self-signed** cert (it is in the public repository). Override it with
+`-CertPassword <pw>` if you do not want the default. A self-signed cert is
+not a user-data secret; it only signs the package.
+
 Note: the signer writes `mimetype` and `META-INF/` into the *source* folder
 while signing — they are git-ignored and excluded from installs. No `-tsa`
 timestamp is applied: ZXPSignCmd 4.1.103 aborts signing when the timestamp
@@ -126,5 +131,5 @@ certificate and re-run the same script — nothing else changes.
 `PlayerDebugMode` does two things, both standard for CEP development:
 allows **unsigned** extensions to load, and activates the `.debug` file so the
 panel can be inspected from a desktop Chrome via `http://localhost:8098`
-(DevTools work on the panel exactly as on a normal page). Port 8098 was chosen
-to avoid clashing with our EffectsFinder panel, which uses 8088.
+(DevTools work on the panel exactly as on a normal page). Port 8098 was
+chosen to avoid the common 8088 used by other CEP development panels.

@@ -228,7 +228,7 @@ reading view enabled, one HTML-export fetch (§5). No cookies, no credentials.
 ## 7. Distribution model
 
 Two paths ([ADR-0004](adr/ADR-0004-distribution-debug-and-zxp.md)), following
-the EffectsFinder project's layout:
+a conventional CEP project layout:
 
 1. **Debug install** — `scripts/install.ps1` copies `com.docsviewer/` to
    `%APPDATA%\Adobe\CEP\extensions\com.docsviewer` (folder name = extension
