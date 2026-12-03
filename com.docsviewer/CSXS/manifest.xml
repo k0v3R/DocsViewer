@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!--
-  Docs Viewer — minimal web-viewer panel for Adobe Premiere Pro.
+  Docs Viewer — read-only Google Docs reader panel for Adobe Premiere Pro.
   See docs/SPEC.md and docs/ARCHITECTURE.md for the design behind this manifest.
 -->
 <ExtensionManifest ExtensionBundleId="com.docsviewer"
@@ -40,9 +40,11 @@
             (tabbing, hover, clipboard) reported as CEP 11 Issue 2.
             enable-nodejs turns on Premiere's embedded Node runtime for the panel
             (separate context: the panel sees it only as cep_node, no bare global
-            require, and no mixed-context) - used solely to fetch document titles
-            (ADR-0006). The viewer iframe carries the disable-nodejs attribute, so
-            the remote Google page never gains Node access.
+            require, and no mixed-context) - used solely for unauthenticated GETs
+            of Google pages (document titles, ADR-0006, and the HTML export for
+            the reading view, ADR-0008). The viewer iframe carries the
+            disable-nodejs attribute, so the remote Google page never gains Node
+            access.
           -->
           <CEFCommandLine>
             <Parameter>--disable-features=SameSiteByDefaultCookies,CookiesWithoutSameSiteMustBeSecure,NetworkService</Parameter>

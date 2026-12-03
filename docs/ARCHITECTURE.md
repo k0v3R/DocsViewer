@@ -16,8 +16,10 @@ browser, the **Chromium Embedded Framework (CEF)**. Premiere Pro ships:
 
 The extension is plain HTML/CSS/JS loaded from disk — no bundler, no npm, no
 third-party binaries. Since 0.1.1 the panel **uses Premiere's embedded Node
-runtime** (`--enable-nodejs`) for exactly one job: fetching document titles
-([ADR-0006](adr/ADR-0006-google-docs-only-and-readonly.md)). It is exposed in
+runtime** (`--enable-nodejs`) for unauthenticated GETs of Google pages:
+document titles ([ADR-0006](adr/ADR-0006-google-docs-only-and-readonly.md))
+and, with the reading view, the document's HTML export
+([ADR-0008](adr/ADR-0008-reader-mode.md)). It is exposed in
 a *separate context*: the panel sees it only as `window.cep_node` (never a bare
 global `require`), and the viewer iframe carries the `disable-nodejs`
 attribute, so the remote Google page has no Node access at all.

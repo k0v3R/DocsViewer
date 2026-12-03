@@ -18,7 +18,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 
 What it does:
 
-1. Removes pre-rename copies of the panel (`CepWebBrowser`, `Docs Viewer`),
+1. Removes pre-rename copies of the panel (`CepWebBrowser`, `DocsViewer`),
    if present.
 2. Copies the extension (`CSXS/`, `index.html`, `css/`, `js/`, `.debug`) to
    `%APPDATA%\Adobe\CEP\extensions\com.docsviewer` — the folder is named after

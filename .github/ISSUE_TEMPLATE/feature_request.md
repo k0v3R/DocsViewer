@@ -16,10 +16,11 @@ assignees: ''
 
 **Why it fits Docs Viewer**
 
-<!-- The panel is deliberately narrow: Google Docs only, read-only, no
-     sign-in, no tabs/bookmarks/downloads. Explain why this belongs here
-     rather than in a browser. If it needs an architectural change, say so —
-     that usually means an ADR (see CONTRIBUTING.md). -->
+<!-- The panel is deliberately narrow: Google Docs only for now, read-only,
+     no sign-in, no tabs/bookmarks/downloads; other document sources may be
+     added in the future. Explain why this belongs here rather than in a
+     browser. If it needs an architectural change, say so — that usually
+     means an ADR (see CONTRIBUTING.md). -->
 
 **Alternatives considered**
 

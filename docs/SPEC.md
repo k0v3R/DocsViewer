@@ -6,8 +6,10 @@ Version: 0.3.0 · Status: implemented · Panel ID: `com.docsviewer.panel`
 
 A minimal CEP panel for Adobe Premiere Pro (Windows, PPRO 14.4+) that renders
 **Google Docs** (documents, spreadsheets, presentations, drawings) inside the
-application UI. The goal is *reading reference material while editing*. The
-panel is deliberately narrow: Google Docs only, read-only, no site sign-in.
+application UI. The goal is *reading scripts, voiceover texts, briefs and other
+reference material while editing, without leaving Premiere*. The panel is
+deliberately narrow: Google Docs only for now (other document sources may be
+added in the future), read-only, no site sign-in.
 
 ## 2. Requirements
 

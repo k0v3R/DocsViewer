@@ -31,7 +31,7 @@ if (-not (Test-Path $tool)) {
 $cert = Join-Path $env:TEMP 'dv-signing.p12'
 if (-not (Test-Path $cert)) {
     Write-Host 'Creating a self-signed certificate...'
-    & $tool -selfSignedCert RU Moscow 'Docs Viewer' 'Docs Viewer' $CertPassword $cert | Out-Null
+    & $tool -selfSignedCert RU Moscow 'k0v3R' 'Docs Viewer' $CertPassword $cert | Out-Null
     if (-not (Test-Path $cert)) { throw 'Failed to create the certificate' }
 }
 

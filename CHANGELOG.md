@@ -4,30 +4,23 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+[Unreleased]: https://github.com/k0v3R/DocsViewer/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.3.0
+[0.2.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.2.0
+[0.1.1]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.1.1
+[0.1.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.1.0
+
 ## [Unreleased]
+
+## [0.3.0] — 2026-12-04
+
+Reading-view and start-page refinements on top of 0.2.0, plus the
+publication-ready repository set. This is the **first public release**.
 
 ### Added
 - Reading appearance: **line spacing** control in the **Aa** popover —
   1–3 in 0.25 steps, default **1.5**, applied to the whole text and
   persisted with the other appearance settings
-- GitHub community set: contributing guide, security policy, code of
-  conduct, issue/PR templates, static CI, social preview
-- docs/PRIVACY.md — exact network activity and local state
-- NOTICE — third-party terms (Adobe CSInterface.js, Feather icons)
-- README screenshots of the actual panel UI
-
-### Changed
-- LICENSE no longer claims `js/CSInterface.js` is MIT-relicensed: the Adobe
-  file is included unmodified and remains under Adobe's own terms (NOTICE)
-- The **Aa** popover is compact (172 px) and its rows fill its width evenly:
-  the theme swatches and the line-spacing controls use aligned equal columns
-  and Sans/Serif split their row in half — no leftover space on the right
-
-## [0.3.0] — 2026-12-01
-
-Reading-view and start-page refinements on top of 0.2.0.
-
-### Added
 - Start-page row actions (**Feather** icons): **×** removes a document from
   recents, **★** toggles the pin (filled in the accent colour when pinned);
   both fade in on row hover and the space is always reserved so names never
@@ -35,6 +28,11 @@ Reading-view and start-page refinements on top of 0.2.0.
 - The reading view suppresses the browser context menu (Back/Forward/Print/
   View source) — except on **selected text**, where right-clicking keeps the
   selection and Copy works
+- GitHub community set: contributing guide, security policy, code of
+  conduct, issue/PR templates, static CI, social preview
+- docs/PRIVACY.md — exact network activity and local state
+- NOTICE — third-party terms (Adobe CSInterface.js, Feather icons)
+- README screenshots of the actual panel UI
 
 ### Changed
 - **Font size is one global value** (default **12 px**) applied to the whole
@@ -45,6 +43,11 @@ Reading-view and start-page refinements on top of 0.2.0.
   block is vertically centred in the leftover space and pushed below a long
   list (never overlapped); the empty-list message is centred
 - Versions: manifest bundle/extension, ZXP build script and docs are 0.3.0
+- LICENSE no longer claims `js/CSInterface.js` is MIT-relicensed: the Adobe
+  file is included unmodified and remains under Adobe's own terms (NOTICE)
+- The **Aa** popover is compact (172 px) and its rows fill its width evenly:
+  the theme swatches and the line-spacing controls use aligned equal columns
+  and Sans/Serif split their row in half — no leftover space on the right
 
 ## [0.2.0] — 2026-12-01
 

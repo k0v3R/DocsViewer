@@ -2,12 +2,13 @@
 
 # Docs Viewer
 
-**A focused, read-only Google Docs reader for Adobe Premiere Pro.**
+**A focused, read-only script & document reader for Adobe Premiere Pro.**
 
-Paste a public Google Docs link and read it inside the editing UI —
-no window switching, no sign-in, nothing to install.
+Paste a public Google Docs link and read scripts, briefs or notes right inside
+the editing UI — no window switching, no sign-in, no clutter.
 
-[![Version](https://img.shields.io/badge/version-0.3.0-2d8ceb?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-2d8ceb?style=flat-square)](https://github.com/k0v3R/DocsViewer/releases)
+[![CI](https://github.com/k0v3R/DocsViewer/actions/workflows/ci.yml/badge.svg)](https://github.com/k0v3R/DocsViewer/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-2d8ceb?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square)](docs/INSTALL.md)
 [![Premiere Pro](https://img.shields.io/badge/Premiere%20Pro-14.4%2B-2d8ceb?style=flat-square)](docs/INSTALL.md)
@@ -27,14 +28,19 @@ no window switching, no sign-in, nothing to install.
 
 ## Why
 
-Editing with a script, brief or shot list open in a browser tab means constant
-alt-tabbing. Docs Viewer puts the document *inside* Premiere, docked next to
-the timeline or the project panel.
+Editing with a script, voiceover text, brief or shot list open in a browser tab
+means constant alt-tabbing. Docs Viewer puts the document *inside* Premiere Pro,
+docked next to the timeline or the project panel, with a clean reading view
+tuned for long editing sessions.
+
+Currently the panel supports **Google Docs** (documents, spreadsheets,
+presentations and drawings), with support for other document sources possible in
+future releases.
 
 The prime rule: **documents are read-only here.** Every link is loaded in
 Google's read-only `/preview` form (or re-rendered from its HTML export in the
-reading view), so nothing can be edited from the panel — by construction, not
-by policy.
+reading view), so nothing can be accidentally edited from the panel — by
+construction, not by policy.
 
 ## Features
 
@@ -53,7 +59,11 @@ by policy.
 
 Requirements: **Windows 10/11**, **Premiere Pro 2020 (14.4) or newer**.
 
+**Option A — install from source (recommended):**
+
 ```powershell
+git clone https://github.com/k0v3R/DocsViewer.git
+cd DocsViewer
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
 
@@ -62,7 +72,11 @@ and enables `PlayerDebugMode` for CEP 9–14 (required to run unsigned
 extensions). Then **restart Premiere Pro** and open
 **Window → Extensions → Docs Viewer**.
 
-To remove: `scripts\uninstall.ps1`. For ZXP packaging see
+**Option B — install a `.zxp` package:** download the latest `.zxp` from
+[GitHub Releases](https://github.com/k0v3R/DocsViewer/releases) and install it
+with a ZXP installer (e.g. `ExManCmd` or Anastasiy's Extension Manager).
+
+To remove: `scripts\uninstall.ps1`. For ZXP packaging details see
 [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Screenshots
@@ -97,7 +111,8 @@ document's original colors.
 5. Pin the documents you always need — they stay on the start page no matter
    how many others you open.
 
-> Only Google Docs links are supported (all four doc types). Documents must be
+> Currently only Google Docs links are supported (all four doc types; other
+> document providers may be added in the future). Documents must be
 > link-shared; login-required documents are out of scope by design — and the
 > panel never opens an editable URL, only Google's read-only `/preview` or a
 > sanitized HTML export.
@@ -143,7 +158,8 @@ and `javascript:` URLs are stripped as defence in depth.
 
 ## Known limitations
 
-- Sites other than Google Docs are rejected by design
+- Currently only Google Docs is supported; other hosts are rejected until
+  explicitly added
   ([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md)).
 - Documents render in Google's read-only preview or in the reading-view
   snapshot — formatting is close to, but not identical to, the full editor.
@@ -206,6 +222,7 @@ Third-party components remain under their own terms — see [NOTICE](NOTICE).
 
 ## License
 
+Copyright (c) 2026 [k0v3R](https://github.com/k0v3R).
 Original code is released under the [MIT License](LICENSE).
 
 ## Acknowledgements

@@ -5,8 +5,10 @@
 Please do **not** open a public GitHub issue for a security problem.
 
 Use GitHub's private vulnerability reporting on this repository
-(**Security → Report a vulnerability**). If that is unavailable, contact the
-maintainer directly and include:
+(**Security → Report a vulnerability** at
+[github.com/k0v3R/DocsViewer](https://github.com/k0v3R/DocsViewer/security/advisories/new)).
+If that is unavailable, contact the maintainer [@k0v3R](https://github.com/k0v3R)
+directly and include:
 
 - a description of the issue and its impact;
 - steps to reproduce (a public Google Docs link that demonstrates it is ideal);

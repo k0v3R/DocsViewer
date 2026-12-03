@@ -15,8 +15,8 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] Visual: the start page does **not** cover the toolbars — the address row
       (input + Go) stays on top and the **bottom bar is hidden** on the start
       page; with a document open the doc bar (icon + title + ×) replaces the
-      address row and the **bottom bar** (reload · zoom · open-in-browser)
-      appears below the viewer
+      address row and the bottom bar (open-in-browser · reload · zoom or
+      font size · book · Aa) appears below the viewer
 
 ## 1. Google-Docs-only pipeline (R1, R2)
 
@@ -88,8 +88,9 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] `+` / `−` buttons change zoom in 25 % steps (25 %–300 %, clamped)
 - [ ] At 200 %: page is larger **and scrollable to the bottom-right** (not clipped)
 - [ ] `100 %` button resets; zoom persists across panel reopen
-- [ ] Keyboard: focus the address bar, `Ctrl` `=` / `−` / `0` work *(after
-      clicking inside the document, keyboard zoom stops — expected; use buttons)*
+- [ ] Keyboard: click the panel chrome (e.g. the zoom buttons), then
+      `Ctrl` `=` / `−` / `0` work *(after clicking inside the document,
+      keyboard zoom stops — expected; use the toolbar buttons)*
 
 ## 7. Reading view (R6, N4) — documents only
 
