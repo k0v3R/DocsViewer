@@ -16,7 +16,7 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       (input + Go) stays on top and the **bottom bar is hidden** on the start
       page; with a document open the doc bar (icon + title + ×) replaces the
       address row and the bottom bar (open-in-browser · reload · zoom or
-      font size · book · Aa) appears below the viewer
+      font size · Aa · book) appears below the viewer
 
 ## 1. Google-Docs-only pipeline (R1, R2)
 
@@ -34,6 +34,8 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       → same rejection
 - [ ] A link with `resourcekey` loads correctly (the param survives); `usp`/junk
       params are dropped from the canonical URL
+- [ ] The **×** at the right edge of the address input appears when the input
+      has text, clears it and keeps the focus; it stays hidden while empty
 
 ## 2. Titles (R3) — Premiere only (uses embedded Node)
 
@@ -41,6 +43,10 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       page show the **real file name** (not "Untitled document")
 - [ ] A document with a **Cyrillic name** shows it correctly (no `Ð¡Ñ…`
       garbage); previously garbled entries heal on the next open of that doc
+- [ ] A document that is **not shared publicly** (login required) → the
+      viewer area shows the *This document is not shared publicly* panel —
+      no Google sign-in form, no garbled page, and no request leaves
+      docs.google.com; **Reload** after fixing the sharing opens the document
 - [ ] If a title fails to resolve (offline, private doc), the entry keeps
       `Untitled document` and the panel works fine
 
@@ -113,7 +119,7 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       **square** (no rounded thumb, no light track, no arrow buttons); in
       Light/Sepia themes the thumb darkens to stay visible
 - [ ] Bottom bar order: **open-in-browser · reload** at the left edge, the
-      zoom / font group exactly at the panel's center line, **book · Aa** at
+      zoom / font group exactly at the panel's center line, **Aa · book** at
       the right
 - [ ] Formatting survives: **bold**, *italic*, ~~strikethrough~~, headings,
       numbered/bulleted lists, tables and images look as in the original
@@ -134,6 +140,10 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       the view restores the zoom group and the saved zoom (e.g. 150 %)
 - [ ] **Reload** re-fetches the export (new edits in Google appear)
 - [ ] Links inside the document open in the default browser, not inside the panel
+- [ ] A document with a table of contents: clicking an `#…` link scrolls
+      inside the reading view (in-document anchors are not intercepted)
+- [ ] Click into the reader text → `Ctrl` `=` / `−` / `0` and `Escape` still
+      work (keys are forwarded from the same-origin reader frame)
 - [ ] Right-click the document **background** → no browser menu (no
       Back/Forward/Print/View source); **select text and right-click it** →
       the menu appears and the selection stays (Copy works)
@@ -157,7 +167,7 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] In reading view: `view.getAttribute('sandbox') === 'allow-same-origin'`
       and `view.contentDocument` is readable; leaving the view removes the
       `sandbox` attribute (the Google preview needs its scripts)
-- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-0.3.0.zxp`, passes the
+- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-0.3.1.zxp`, passes the
       script's `-verify` check, and unpacks as a valid ZIP with the same files
 
 ## 9. Matrix note

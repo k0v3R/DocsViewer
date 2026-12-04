@@ -4,13 +4,13 @@
   See docs/SPEC.md and docs/ARCHITECTURE.md for the design behind this manifest.
 -->
 <ExtensionManifest ExtensionBundleId="com.docsviewer"
-                   ExtensionBundleVersion="0.3.0"
+                   ExtensionBundleVersion="0.3.1"
                    ExtensionBundleName="Docs Viewer"
                    Version="5.0"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
   <ExtensionList>
-    <Extension Id="com.docsviewer.panel" Version="0.3.0"/>
+    <Extension Id="com.docsviewer.panel" Version="0.3.1"/>
   </ExtensionList>
 
   <ExecutionEnvironment>
@@ -64,7 +64,7 @@
               <Height>560</Height>
             </Size>
             <MinSize>
-              <Width>220</Width>
+              <Width>240</Width>
               <Height>220</Height>
             </MinSize>
             <MaxSize>

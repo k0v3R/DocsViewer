@@ -50,8 +50,9 @@
   };
 
   var GOOGLE_HOST = 'docs.google.com';
-  // /<type>/d/<id> with any suffix (edit/view/preview/copy/none/mobilebasic...)
-  var GOOGLE_DOC_RE = /^\/(document|spreadsheets|presentation|drawings)\/d\/([A-Za-z0-9_-]+)(?:\/|$)/;
+  // /<type>/d/<id> with any suffix (edit/view/preview/copy/none/mobilebasic...);
+  // the optional /u/<n>/ segment is the multi-account path Google hands out
+  var GOOGLE_DOC_RE = /^\/(document|spreadsheets|presentation|drawings)\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]+)(?:\/|$)/;
   var TYPE_COLORS = {
     document: '#1A73E8',
     spreadsheets: '#0F9D58',
@@ -64,6 +65,7 @@
   var addressRow = document.getElementById('address-row');
   var input = document.getElementById('address');
   var btnGo = document.getElementById('btn-go');
+  var btnClear = document.getElementById('btn-clear');
   var docBar = document.getElementById('doc-bar');
   var docIcon = document.getElementById('doc-icon');
   var docTitle = document.getElementById('doc-title');
@@ -74,6 +76,7 @@
   var btnZoomIn = document.getElementById('btn-zoom-in');
   var btnExternal = document.getElementById('btn-external');
   var notice = document.getElementById('notice');
+  var docError = document.getElementById('doc-error');
   var controlsRow = document.getElementById('controls-row');
   var appEl = document.getElementById('app');
   var zoomGroup = document.getElementById('zoom-group');
@@ -95,9 +98,7 @@
 
   // --------------------------------------------------------------------- state
 
-  var historyStack = [];   // opened entries, in opening order
-  var histPos = -1;        // position in historyStack; -1 = nothing opened yet
-  var currentEntry = null; // snapshot of historyStack[histPos] when a doc is shown
+  var currentEntry = null; // the document currently shown (null = start page)
   var noticeTimer = null;
   var zoom = ZOOM_DEFAULT;
 
@@ -143,14 +144,32 @@
     notice.classList.add('hidden');
   }
 
+  /* Not-shared-publicly interstitial: an opaque panel over the viewer area —
+     it covers the sign-in page Google serves for a private document (the
+     panel cannot log in, so the form must never be shown). */
+  function showDocError() {
+    docError.classList.remove('hidden');
+  }
+
+  function hideDocError() {
+    docError.classList.add('hidden');
+  }
+
   // ------------------------------------------------------------- docs store
+
+  /* Own-property lookup: READER_THEMES['constructor'] must never resolve. */
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
 
   /*
     Entries: { id, type, title, url, pinned, openedAt }. Canonical order:
     pinned first, then most recently opened; unpinned entries are capped at
     RECENTS_MAX, pinned entries stay forever (ADR-0006). normalizeDocs() is
-    applied on every read AND write, so the invariant holds no matter how the
-    store was touched.
+    applied on every read AND write: it re-derives every URL through
+    parseGoogleDoc() and drops invalid entries, so a hand-edited docs store
+    cannot smuggle a non-canonical (e.g. editable) URL into the panel
+    (SECURITY.md, "Local state injection").
   */
   function sortDocs(list) {
     return list.slice().sort(function (a, b) {
@@ -160,8 +179,28 @@
   }
 
   function normalizeDocs(list) {
-    var pinned = list.filter(function (d) { return d.pinned; });
-    var unpinned = sortDocs(list.filter(function (d) { return !d.pinned; })).slice(0, RECENTS_MAX);
+    if (!Array.isArray(list)) { return []; }
+    var seen = {};
+    var valid = [];
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      if (!d || typeof d !== 'object') { continue; }
+      var parsed = parseGoogleDoc(d.url);
+      if (!parsed || seen[parsed.id]) { continue; }
+      seen[parsed.id] = true;
+      valid.push({
+        id: parsed.id,
+        type: parsed.type,
+        title: (typeof d.title === 'string' && d.title && !looksMojibake(d.title))
+          ? d.title.slice(0, 200)
+          : TITLE_FALLBACK,
+        url: parsed.url,
+        pinned: !!d.pinned,
+        openedAt: isFinite(d.openedAt) ? d.openedAt : 0
+      });
+    }
+    var pinned = valid.filter(function (d) { return d.pinned; });
+    var unpinned = sortDocs(valid.filter(function (d) { return !d.pinned; })).slice(0, RECENTS_MAX);
     return sortDocs(pinned.concat(unpinned));
   }
 
@@ -170,8 +209,7 @@
   }
 
   function getDocs() {
-    var list = recall('docs', []);
-    return Array.isArray(list) ? normalizeDocs(list) : [];
+    return normalizeDocs(recall('docs', []));
   }
 
   function findDoc(id) {
@@ -314,7 +352,7 @@
   // ------------------------------------------------------------------ doc bar
 
   function docIconSvg(type) {
-    var color = TYPE_COLORS[type] || TYPE_COLORS.document;
+    var color = hasOwn(TYPE_COLORS, type) ? TYPE_COLORS[type] : TYPE_COLORS.document;
     return '<svg viewBox="0 0 16 16" width="16" height="16">' +
       '<path fill="' + color + '" d="M3 1.5h6.2L13 5.3V14a.9.9 0 0 1-.9.9H3.9A.9.9 0 0 1 3 14V1.5z"/>' +
       '<path fill="#fff" opacity=".35" d="M9.2 1.5 13 5.3H9.2z"/>' +
@@ -339,16 +377,11 @@
       pinned: false
     };
     upsertDoc(entry);
-
-    // Browser-like: opening from the past truncates the forward branch.
-    historyStack = historyStack.slice(0, histPos + 1);
-    historyStack.push(entry);
-    histPos = historyStack.length - 1;
-
     currentEntry = entry;
     setDocBar(entry);
     showViewer();
     hideNotice();
+    hideDocError();
     store('lastDoc', entry.id);
     if (appearance.reader && entry.type === 'document') {
       enterReader(entry);
@@ -356,7 +389,6 @@
       clearReaderState();
       loadEntryUrl(entry);
     }
-    updateReaderUi();
     fetchDocTitle(entry.id, entry.url);
   }
 
@@ -376,12 +408,18 @@
     load(text);
   }
 
+  /* The × inside the address input: visible only while there is text. */
+  function updateClearBtn() {
+    btnClear.classList.toggle('hidden', input.value === '');
+  }
+
   function reload() {
-    if (histPos < 0 || !historyStack[histPos]) { return; }
-    if (readerActive && currentEntry) {
+    if (!currentEntry) { return; }
+    hideDocError();                      // fresh attempt
+    if (readerActive) {
       enterReader(currentEntry);         // re-fetch the export
     } else {
-      view.src = historyStack[histPos].url;
+      view.src = currentEntry.url;
     }
   }
 
@@ -389,15 +427,13 @@
     return !homePanel.classList.contains('hidden');
   }
 
-  /*
-    Home / ×: show the start page over the stack. The traversal position is
-    deliberately untouched; the start page becomes the resume point: lastDoc
-    is cleared (SPEC §3.5).
-  */
+  /* Home / ×: show the start page; lastDoc is cleared, so the start page
+     becomes the resume point (SPEC §3.5). */
   function goHomeState() {
     if (homeVisible()) { return; }
     currentEntry = null;
     input.value = '';
+    updateClearBtn();
     store('lastDoc', null);
     clearReaderState();
     view.removeAttribute('sandbox');
@@ -405,6 +441,7 @@
     view.src = 'about:blank';
     showHome();
     hideNotice();
+    hideDocError();
   }
 
   // ------------------------------------------------- title resolution (Node)
@@ -424,9 +461,20 @@
 
   function decodeEntities(text) {
     var named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+    function codePoint(raw, radix) {
+      var n = parseInt(raw, radix);
+      // fromCodePoint keeps emoji / astral characters intact (Chromium 41+)
+      return (n >= 0 && n <= 0x10FFFF && !(n >= 0xD800 && n <= 0xDFFF))
+        ? String.fromCodePoint(n) : null;
+    }
     return text
+      .replace(/&#x([0-9a-f]+);/gi, function (all, code) {
+        var ch = codePoint(code, 16);
+        return ch === null ? all : ch;
+      })
       .replace(/&#(\d+);/g, function (all, code) {
-        try { return String.fromCharCode(parseInt(code, 10)); } catch (e) { return all; }
+        var ch = codePoint(code, 10);
+        return ch === null ? all : ch;
       })
       .replace(/&([a-z]+);/gi, function (all, name) {
         return named[name.toLowerCase()] || all;
@@ -453,27 +501,38 @@
   function applyTitle(id, title) {
     if (!title || looksMojibake(title)) { return; }
     setDocTitle(id, title);
-    for (var i = 0; i < historyStack.length; i++) {
-      if (historyStack[i].id === id) { historyStack[i].title = title; }
+    if (currentEntry && currentEntry.id === id) {
+      currentEntry.title = title;
+      setDocBar(currentEntry);
     }
-    if (currentEntry && currentEntry.id === id) { setDocBar(currentEntry); }
-    renderHome();
+    if (homeVisible()) { renderHome(); }
   }
 
   /* One plain GET per document (no cookies, no login — ADR-0006): the
      /preview page for the title, or the HTML export for reader mode.
-     Redirects are followed up to `redirectsLeft`, the body is capped and the
-     request aborts after `timeoutMs`. cb(err, text) — text is null on error. */
+     Redirects are followed up to `redirectsLeft`, https docs.google.com
+     targets only — any off-host target is Google's sign-in redirect, and a
+     401/403 answer is its no-redirect form: both mark a document that is
+     not link-shared and surface as a 'sign-in required' error.
+     The body is capped and the request aborts after `timeoutMs`.
+     cb(err, text) — text is null on error. With a stopPattern (title
+     look-ups may end before the cap) an over-cap body is still returned;
+     without one (the export) an over-cap body is an ERROR, so a truncated
+     document can never reach the reader (SPEC §4). The body is decoded
+     incrementally: string_decoder keeps multi-byte UTF-8 across chunks. */
   function httpsGetText(url, options, redirectsLeft, cb) {
     try {
       var https = nodeRequire('https');
       if (!https) { cb(new Error('node unavailable'), null); return; }
       var bufferMod = nodeRequire('buffer');
       if (!bufferMod || !bufferMod.Buffer) { cb(new Error('buffer unavailable'), null); return; }
+      var decoderMod = nodeRequire('string_decoder');
 
       var finished = false;
       var chunks = [];
-      var received = 0;
+      var received = 0;    // bytes
+      var text = '';       // decoded so far
+      var decoder = null;
       var request;
       var timer = setTimeout(function () {
         if (finished) { return; }
@@ -482,12 +541,12 @@
         cb(new Error('timeout'), null);
       }, options.timeoutMs);
 
-      function stop(err, text) {
+      function stop(err, result) {
         if (finished) { return; }
         finished = true;
         clearTimeout(timer);
         try { request.destroy(); } catch (e) { /* gone */ }
-        cb(err, text);
+        cb(err, result);
       }
 
       request = https.get(url, function (res) {
@@ -495,32 +554,74 @@
         var status = res.statusCode || 0;
         var location = res.headers && res.headers.location;
         if (status >= 300 && status < 400 && location && redirectsLeft > 0) {
-          var modUrl = nodeRequire('url');
-          var next = location;
-          if (modUrl && modUrl.resolve) { next = modUrl.resolve(url, location); }
+          var next = null;
+          try { next = new URL(location, url); }       // url.resolve is deprecated
+          catch (badLocation) { next = null; }
+          if (!next || next.protocol !== 'https:') {   // never follow a downgrade
+            res.resume();
+            stop(new Error('bad redirect'), null);
+            return;
+          }
+          // The panel only ever talks to docs.google.com (PRIVACY.md): any
+          // off-host target is Google's sign-in redirect — the document is
+          // not link-shared. Report it instead of following.
+          if (next.hostname !== GOOGLE_HOST) {
+            res.resume();
+            stop(new Error('sign-in required'), null);
+            return;
+          }
           finished = true;
           clearTimeout(timer);
           res.resume();
           try { request.destroy(); } catch (e) { /* gone */ }
-          httpsGetText(next, options, redirectsLeft - 1, cb);
+          httpsGetText(next.href, options, redirectsLeft - 1, cb);
           return;
         }
-        if (status !== 200) { res.resume(); stop(new Error('status ' + status), null); return; }
+        if (status !== 200) {
+          res.resume();
+          // A private (not link-shared) document gets 401/403 straight from
+          // docs.google.com — the same "sign in" page the frame renders.
+          if (status === 401 || status === 403) {
+            stop(new Error('sign-in required'), null);
+          } else {
+            stop(new Error('status ' + status), null);
+          }
+          return;
+        }
+        if (decoderMod) { decoder = new decoderMod.StringDecoder('utf8'); }
         res.on('data', function (chunk) {
           if (finished) { return; }
           chunks.push(chunk);
           received += chunk.length;
-          // Avoid re-concatenating large bodies unless a limit/stop is hit.
-          if (received > options.maxBytes || options.stopPattern) {
-            var text = bufferMod.Buffer.concat(chunks).toString('utf8');
-            if (received > options.maxBytes || options.stopPattern.test(text)) {
+          if (decoder) { text += decoder.write(chunk); }
+          if (options.stopPattern) {
+            // scan only the fresh region (+ overlap for matches split across chunks)
+            var from = Math.max(0, text.length - chunk.length - 64);
+            if (options.stopPattern.test(text.slice(from))) {
+              res.destroy();
+              stop(null, text);
+              return;
+            }
+            if (received > options.maxBytes) {         // cap: return what we have
               res.destroy();
               stop(null, text);
             }
+            return;
+          }
+          if (received > options.maxBytes) {           // export: over-cap is fatal
+            stop(new Error('maxBytes exceeded'), null);
           }
         });
         res.on('end', function () {
-          stop(null, bufferMod.Buffer.concat(chunks).toString('utf8'));
+          if (finished) { return; }
+          if (decoder) {
+            text += decoder.end();
+            decoder = null;
+          } else if (chunks.length) {
+            text = bufferMod.Buffer.concat(chunks).toString('utf8');
+          }
+          if (received > options.maxBytes) { stop(new Error('maxBytes exceeded'), null); return; }
+          stop(null, text);
         });
         res.on('error', function () { stop(new Error('response error'), null); });
       });
@@ -529,7 +630,9 @@
   }
 
   /* Titles still showing the fallback OR a previously mis-decoded (mojibake)
-     name are re-fetched from the /preview page. */
+     name are re-fetched from the /preview page. A sign-in redirect (the
+     document is not link-shared) is reported with a clear notice — the frame
+     itself would just show Google's refused-to-connect page. */
   function fetchDocTitle(id, url) {
     var known = findDoc(id);
     if (known && known.title !== TITLE_FALLBACK && !looksMojibake(known.title)) { return; }
@@ -538,9 +641,20 @@
       timeoutMs: TITLE_TIMEOUT_MS,
       stopPattern: /<\/title>/i
     }, TITLE_REDIRECTS_MAX, function (err, text) {
-      if (err || !text) { return; }
+      if (err) {
+        if (isSignInError(err)) { showDocError(); }
+        return;
+      }
+      if (!text) { return; }
       applyTitle(id, extractTitle(text));
     });
+  }
+
+  /* httpsGetText reports Google's sign-in wall — the off-host redirect it
+     refuses to follow, or the direct 401/403 answer — for a document that
+     is not link-shared. */
+  function isSignInError(err) {
+    return !!err && err.message === 'sign-in required';
   }
 
   // ------------------------------------------------------------ reader mode
@@ -564,7 +678,8 @@
     '  margin: 0 !important; padding: 0 !important;',
     '  max-width: none !important; width: auto !important; }',
     'body { padding: 5% 7% !important; overflow-wrap: break-word; }',
-    /* Typography: line spacing 1.25 everywhere; the document's own paragraph
+    /* Typography: one line-spacing value everywhere (var(--rd-line, 1.5));
+       the document's own paragraph
        spacing (padding/margins) is replaced by a 1.5-em gap between
        top-level blocks — horizontal padding (list indents) is kept.
        Text COLOR is overridden only on the dark/sepia presets (rd-recolor):
@@ -628,7 +743,7 @@
       Math.round(lineHeight / LINE_STEP) * LINE_STEP));
     var theme = a.theme;
     // The old "panel" preset is gone; anything unknown (including it) → Dark.
-    if (!READER_THEMES[theme]) { theme = 'dark'; }
+    if (!hasOwn(READER_THEMES, theme)) { theme = 'dark'; }
     return {
       // Reading view is the default for documents; only an explicit
       // user toggle-off turns it off.
@@ -648,39 +763,64 @@
   }
 
   /* Keep the export's <body> (with its class list) and its <style> blocks —
-     the class CSS is what preserves bold/italic/strikethrough. Scripts and
-     scriptable attributes are removed as defence in depth; the sandbox on the
-     frame is the actual guarantee. */
+     the class CSS is what preserves bold/italic/strikethrough. Sanitizing
+     happens on the parsed DOM (DOMParser), so ordinary text that merely
+     LOOKS like markup (" one=1", "JavaScript: basics") is never touched:
+     dangerous elements are removed, on* attributes and javascript: URLs are
+     stripped element-wise. This is defence in depth; the script-less sandbox
+     on the frame is the actual guarantee. Google Docs comments are not
+     document content: the in-text [a] superscript markers and the comment
+     blocks appended at the end of the export (each a <div><p><a
+     href="#cmnt_ref…">…) go too. */
   function sanitizeExport(html) {
-    var bodyMatch = /<body([^>]*)>([\s\S]*)<\/body>/i.exec(html);
-    var attrs = bodyMatch ? bodyMatch[1] : '';
-    var body = bodyMatch ? bodyMatch[2] : html;
+    var parsed = new DOMParser().parseFromString(html, 'text/html');
 
-    var styles = [];
-    var styleRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
-    var m;
-    while ((m = styleRe.exec(html))) { styles.push(m[1]); }
-
-    var css = styles.join('\n').replace(/@import[^;]+;/gi, '');
-
-    function stripHandlers(text) {
-      return text.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    var dead = parsed.querySelectorAll('script, noscript, iframe, link, meta');
+    for (var i = 0; i < dead.length; i++) {
+      if (dead[i].parentNode) { dead[i].parentNode.removeChild(dead[i]); }
     }
 
-    attrs = stripHandlers(attrs);
-    body = stripHandlers(body)
-      .replace(/<script[\s\S]*?<\/script>/gi, '')
-      .replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
-      .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
-      .replace(/<(link|meta)[^>]*>/gi, '')
-      .replace(/javascript:/gi, '')
-      // Google Docs comments are not document content: drop the in-text
-      // superscript markers ([a], [b] …) and the comment blocks appended
-      // at the end of the export (each starts with a #cmnt_ref anchor).
-      .replace(/<sup[^>]*>\s*(?:<a\b[^>]*href="#cmnt\d+"[^>]*>[\s\S]*?<\/a>\s*)+<\/sup>/gi, '')
-      .replace(/<div\b[^>]*>\s*<p\b[^>]*>\s*<a\b[^>]*href="#cmnt_ref\d+"[\s\S]*?<\/p>\s*<\/div>/gi, '');
+    var markers = parsed.querySelectorAll('sup a[href^="#cmnt"]');
+    for (var mk = 0; mk < markers.length; mk++) {
+      var sup = markers[mk].parentNode;
+      if (sup && sup.nodeName === 'SUP' && sup.parentNode) {
+        sup.parentNode.removeChild(sup);
+      }
+    }
+    var refs = parsed.querySelectorAll('a[href^="#cmnt_ref"]');
+    for (var rf = 0; rf < refs.length; rf++) {
+      var p = refs[rf].parentNode;
+      var block = p ? p.parentNode : null;
+      if (p && p.nodeName === 'P' && block && block.nodeName === 'DIV' && block.parentNode) {
+        block.parentNode.removeChild(block);
+      }
+    }
 
-    return { attrs: attrs, body: body, css: css };
+    var all = parsed.body.getElementsByTagName('*');
+    for (var el = 0; el < all.length; el++) {
+      var attrs = all[el].attributes;
+      for (var k = attrs.length - 1; k >= 0; k--) {
+        var name = attrs[k].name.toLowerCase();
+        var value = attrs[k].value;
+        if (/^on/i.test(name) ||
+            ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(value))) {
+          all[el].removeAttribute(attrs[k].name);
+        }
+      }
+    }
+
+    var styles = parsed.querySelectorAll('style');
+    var cssParts = [];
+    for (var st = 0; st < styles.length; st++) { cssParts.push(styles[st].textContent); }
+    var css = cssParts.join('\n').replace(/@import[^;]+;/gi, '');
+
+    var bodyAttrs = parsed.body.attributes;
+    var attrText = '';
+    for (var ba = 0; ba < bodyAttrs.length; ba++) {
+      attrText += ' ' + bodyAttrs[ba].name + '="' + escapeHtml(bodyAttrs[ba].value) + '"';
+    }
+
+    return { attrs: attrText, body: parsed.body.innerHTML, css: css };
   }
 
   function escapeHtml(text) {
@@ -712,7 +852,8 @@
 
   /* Reader presets are fixed colors (SPEC §3.8); default Dark. */
   function readerThemeColors() {
-    return READER_THEMES[appearance.theme] || READER_THEMES.dark;
+    return hasOwn(READER_THEMES, appearance.theme)
+      ? READER_THEMES[appearance.theme] : READER_THEMES.dark;
   }
 
   function applyReaderTheme() {
@@ -766,16 +907,24 @@
       var node = event.target;
       while (node && node.nodeName !== 'A') { node = node.parentNode; }
       if (!node) { return; }
-      event.preventDefault();
       var href = node.getAttribute('href') || '';
+      if (href.charAt(0) === '#') { return; } // in-document anchor: let it scroll
+      event.preventDefault();
       if (/^https?:\/\//i.test(href)) { openExternalUrl(href); }
     }, true);
+
+    // Same-origin frame: forward keys so Ctrl =/−/0 and Escape keep working
+    // after the user clicks into the text (the cross-origin preview cannot).
+    doc.addEventListener('keydown', onKeyDown);
   }
 
   function onReaderFrameLoad() {
     if (!readerActive) { return; }
     var doc = readerDoc();
     if (!doc || !doc.body) { return; }
+    // Only the reader document itself counts: an about:blank load can fire
+    // while the export request is still in flight (open → Home → open fast).
+    if (!doc.location || doc.location.href !== 'about:srcdoc') { return; }
     hideNotice();
     applyReaderTheme();
     applyReaderFontSize();
@@ -797,8 +946,7 @@
     readerRequestSeq++;
     var seq = readerRequestSeq;
     setZoom(1, false); // reader uses font size, not zoom; saved zoom is kept
-    showViewer();
-    updateReaderUi();
+    showViewer();      // also syncs the reader UI
     showNotice('Loading reader view…', true, true);
 
     if (!window.cep_node) {
@@ -816,7 +964,12 @@
         setZoom(readerPrevZoom, false);
         updateReaderUi();
         loadEntryUrl(entry);
-        showNotice('Reader view is unavailable for this document — showing the Google preview.');
+        if (isSignInError(err)) {
+          hideNotice();
+          showDocError();                    // covers the frame; carries the message
+        } else {
+          showNotice('Reader view is unavailable for this document — showing the Google preview.');
+        }
         return;
       }
       renderReader(text, entry);
@@ -890,7 +1043,7 @@
   }
 
   function setReaderTheme(theme) {
-    if (!READER_THEMES[theme]) { theme = 'dark'; }
+    if (!hasOwn(READER_THEMES, theme)) { theme = 'dark'; }
     appearance.theme = theme;
     store('appearance', appearance);
     applyReaderTheme();
@@ -958,6 +1111,7 @@
     // Pinned block first, then a divider, then the rest (the list is already
     // normalized: pinned first, most recent next — SPEC §3.6).
     var pinnedLeft = list.filter(function (d) { return d.pinned; }).length;
+    var pinnedTotal = pinnedLeft;
 
     list.forEach(function (doc) {
       var row = document.createElement('div');
@@ -1015,7 +1169,7 @@
 
       if (doc.pinned) {
         pinnedLeft--;
-        if (pinnedLeft === 0 && list.length > pinnedLeft + 1) {
+        if (pinnedLeft === 0 && pinnedTotal < list.length) {
           var divider = document.createElement('div');
           divider.className = 'doc-list-divider';
           divider.setAttribute('role', 'separator');
@@ -1063,11 +1217,23 @@
     return (c && typeof c.red === 'number') ? c : null;
   }
 
+  /* One CSInterface instance for the panel's lifetime. */
+  var csInterface = null;
+
+  function getCSInterface() {
+    if (!csInterface && typeof CSInterface === 'function') {
+      try { csInterface = new CSInterface(); } catch (e) { /* not under CEP */ }
+    }
+    return csInterface;
+  }
+
   function applyHostTheme() {
     try {
-      if (typeof CSInterface !== 'function') { return; }
-      var skin = new CSInterface().getHostEnvironment().appSkinInfo;
-      if (!skin) { return; }
+      var cs = getCSInterface();
+      if (!cs) { return; }
+      var hostEnv = cs.getHostEnvironment();
+      if (!hostEnv || !hostEnv.appSkinInfo) { return; }
+      var skin = hostEnv.appSkinInfo;
       var panel = toRgb(skin.panelBackgroundColorSRGB) || toRgb(skin.panelBackgroundColor);
       if (!panel) { return; }
 
@@ -1082,6 +1248,12 @@
       root.setProperty('--bg-toolbar', cssColor(panel));
       root.setProperty('--fg', dark ? '#d0d0d0' : '#2b2b2b');
       root.setProperty('--fg-dim', dark ? '#8f8f8f' : '#6e6e6e');
+      // Hover overlays and scrollbar thumbs must stay visible on light skins.
+      root.setProperty('--overlay', dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)');
+      root.setProperty('--overlay-soft', dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)');
+      root.setProperty('--overlay-strong', dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)');
+      root.setProperty('--thumb', dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.25)');
+      root.setProperty('--thumb-hover', dark ? 'rgba(255,255,255,0.32)' : 'rgba(0,0,0,0.40)');
     } catch (e) { /* defaults already dark */ }
   }
 
@@ -1124,11 +1296,16 @@
     setZoom(recall('zoom', ZOOM_DEFAULT));
     applyHostTheme();
     forgetLegacyKeys();
-    renderHome();
-    showHome();
+    showHome();   // renders the start page itself
     renderAppearanceUi();
 
     btnGo.addEventListener('click', goFromInput);
+    btnClear.addEventListener('click', function () {
+      input.value = '';
+      updateClearBtn();
+      input.focus();
+    });
+    input.addEventListener('input', updateClearBtn);
     btnCloseDoc.addEventListener('click', goHomeState);
     btnReload.addEventListener('click', reload);
     btnZoomIn.addEventListener('click', function () { setZoom(zoom + ZOOM_STEP); });
@@ -1175,17 +1352,17 @@
     // outside #home, so pasting into it keeps the normal menu; the document
     // area is untouched (SPEC §3.5).
     homePanel.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+    docError.addEventListener('contextmenu', function (event) { event.preventDefault(); });
 
     document.addEventListener('keydown', onKeyDown);
-    window.addEventListener('resize', function () { if (histPos === -1) { renderHome(); } });
 
     view.addEventListener('load', syncViewMode);
     view.addEventListener('load', onReaderFrameLoad);
 
     // Re-apply host palette when Premiere's appearance changes live (N2)
     try {
-      var cs = new CSInterface();
-      cs.addEventListener(CSInterface.THEME_COLOR_CHANGED_EVENT, applyHostTheme);
+      var cs = getCSInterface();
+      if (cs) { cs.addEventListener(CSInterface.THEME_COLOR_CHANGED_EVENT, applyHostTheme); }
     } catch (e) { /* event unavailable in this host */ }
 
     // Resume: reopen the last document (by id), if it is still in the store.

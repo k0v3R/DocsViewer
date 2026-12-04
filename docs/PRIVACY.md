@@ -23,6 +23,10 @@ add anything to it.
 Nothing else is fetched. There is no update check, no crash report, no
 usage ping.
 
+Redirects are followed only while they stay on `docs.google.com`. Google's
+sign-in redirect — the response to a document that is **not** link-shared —
+is never followed: the panel detects it and shows a notice instead.
+
 ## What stays on the machine
 
 All user state lives in the extension's CEP `localStorage` profile

@@ -30,7 +30,7 @@ Premiere Pro
     └── panel window  =  index.html
         ├── js/main.js        panel logic (vanilla ES2017)
         ├── js/CSInterface.js Adobe's official API wrapper (theming)
-        ├── cep_node          embedded Node (title fetch only)
+        ├── cep_node          embedded Node (title & export fetch)
         └── <iframe disable-nodejs>   the embedded document (cross-origin)
 ```
 
@@ -92,8 +92,9 @@ centered in the panel, independent of the button clusters at the edges.
 Theming: CSS custom properties (`--bg`, `--fg`, `--accent`, …) re-skinned by
 `js/main.js` from `CSInterface.getHostEnvironment().appSkinInfo` — **uniform
 surfaces**: input, toolbars and page share one host-matched background
-([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)); text/dim/border tones
-derive from the skin's luminance.
+([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)); text/dim tones derive
+from the skin's luminance, while the input inset and the separators stay
+fixed dark (ADR-0007).
 
 ### 2.4 `js/main.js`
 Single vanilla ES2017 module, no dependencies. Areas:
@@ -102,8 +103,8 @@ Single vanilla ES2017 module, no dependencies. Areas:
 |---|---|
 | URL pipeline | `parseGoogleDoc()` — docs.google.com only, extracts `<type>/<id>`, builds the canonical read-only `/preview` URL (only `resourcekey` survives); rejects everything else |
 | Docs store | `getDocs/persistDocs/normalizeDocs` — entries `{id, type, title, url, pinned, openedAt}`; pinned first, most-recent rest, unpinned capped at 10 |
-| Session stack | `historyStack`/`histPos` — kept internally so reload and open-in-browser always reference the document on screen |
-| Title fetch | `fetchDocTitle()` — `cep_node.require('https')` GET of the preview page, `<title>` extraction (256 KB cap, 8 s timeout, ≤ 3 redirects), entity decoding, `- Google …` suffix strip |
+| Session state | `currentEntry` — the document on screen; reload and open-in-browser reference it |
+| Title fetch | `fetchDocTitle()` — `cep_node.require('https')` GET of the preview page, `<title>` extraction (256 KB cap, 8 s timeout, ≤ 3 redirects — docs.google.com only; a sign-in redirect or a 401/403 means the document is not public → the `#doc-error` interstitial), entity decoding, `- Google …` suffix strip |
 | Zoom | `setZoom(z)` writes the `--zoom`/`--zoom-fit` CSS vars; range 25–300 %, persisted |
 | Reading view | `enterReader()/clearReaderState()/setReader()` — export GET, sanitize, `srcdoc` sandbox, appearance vars, one global font size (§5) |
 | Fallback | `cep.util.openURLInDefaultBrowser(url)` |
@@ -122,8 +123,8 @@ is what makes the doc bar, zoom and the start page possible at all. Consequences
    code cannot bypass a site that refuses framing (Google's `/preview` allows
    it — that is the supported form, ADR-0002).
 2. **Cross-origin means opaque.** The panel cannot read the iframe's document,
-   detect load failure, or observe its history. Consequences: the panel keeps
-   its own session stack (back/forward), resolves titles via an out-of-band
+   detect load failure, or observe its history. Consequences: the panel tracks
+   the open document itself (`currentEntry`), resolves titles via an out-of-band
    Node GET (ADR-0006), and offers an always-visible **Open in browser**
    escape hatch.
 3. **View-only by construction.** Only canonical `/preview` URLs are ever
@@ -165,11 +166,11 @@ reading view instead re-renders the document's **HTML export**
 
 ```
 enterReader()
-  └─ httpsGetText('…/export?format=html')      cep_node, ≤3 redirects, 4 MB, 15 s
+  └─ httpsGetText('…/export?format=html')      cep_node, ≤3 docs.google.com redirects, 4 MB, 15 s
        └─ sanitizeExport()                     keep <body> + <style>, strip scripts/handlers
             └─ buildReaderDocument()           export CSS + READER_CSS, theme vars inline
                  └─ view.srcdoc                sandbox="allow-same-origin", disable-nodejs
-                      └─ onReaderFrameLoad()   --rd-bg/--rd-fg, rd-serif, font scale, links
+                      └─ onReaderFrameLoad()   --rd-bg/--rd-fg, rd-serif, font size, links, keys
 ```
 
 - **Sandbox**: `allow-same-origin` without `allow-scripts` — the parent can
@@ -236,10 +237,12 @@ a conventional CEP project layout:
    `%APPDATA%\Adobe\CEP\extensions\com.docsviewer` (folder name = extension
    ID) and sets `PlayerDebugMode=1` (HKCU, CSXS 9–14), the standard way to run
    personal unsigned panels.
-2. **ZXP** — `scripts/build-zxp.ps1` signs `com.docsviewer/` into a
-   `dist\DocsViewer-<version>.zxp` with Adobe's ZXPSignCmd (auto-downloaded,
-   self-signed cert cached in `%TEMP%`) for machines where debug mode is not
-   an option.
+2. **ZXP** — `scripts/build-zxp.ps1` signs a `%TEMP%` staging copy of
+   `com.docsviewer/` (the `.debug` file stays out of the package, and the
+   signer's leftovers land in the staging copy, not the repository) into a
+   `dist\DocsViewer-<version>.zxp` with Adobe's ZXPSignCmd (auto-downloaded
+   from a pinned commit, self-signed cert cached in `%TEMP%`) for machines
+   where debug mode is not an option.
 
 Both installs contain identical extension code; the ZXP route additionally
 requires a certificate (self-signed is fine for personal use).

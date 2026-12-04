@@ -20,9 +20,10 @@ What it does:
 
 1. Removes pre-rename copies of the panel (`CepWebBrowser`, `DocsViewer`),
    if present.
-2. Copies the extension (`CSXS/`, `index.html`, `css/`, `js/`, `.debug`) to
-   `%APPDATA%\Adobe\CEP\extensions\com.docsviewer` — the folder is named after
-   the extension ID, per CEP convention.
+2. Replaces `%APPDATA%\Adobe\CEP\extensions\com.docsviewer` with a fresh copy
+   of the extension (`CSXS/`, `index.html`, `css/`, `js/`, `.debug`) — the
+   folder is named after the extension ID, per CEP convention; a previous
+   copy is removed first, so no stale files linger.
 3. Sets `PlayerDebugMode = "1"` (string) under
    `HKEY_CURRENT_USER\Software\Adobe\CSXS.9` … `CSXS.14`, which allows
    unsigned extensions to load.
@@ -90,8 +91,10 @@ The script:
 2. Creates a self-signed certificate once (`%TEMP%\dv-signing.p12`,
    password `docsviewer-2026` by default — override with
    `-CertPassword <pw>`).
-3. Signs `com.docsviewer/` directly into `dist\DocsViewer-<version>.zxp`
-   and verifies the signature with `-verify`.
+3. Signs a staging copy of `com.docsviewer/` (`.debug` excluded — the
+   remote-debug port mapping never ships) into `dist\DocsViewer-<version>.zxp`
+   and verifies the signature with `-verify`; a signing or verification
+   failure fails the build.
 
 The default certificate password is a build convenience for a **personal
 self-signed** cert (it is in the public repository). Override it with
@@ -107,7 +110,7 @@ step fails, and a self-signed personal cert does not need one.
 
 Options on a target machine:
 - **ExManCmd** (Adobe Extension Manager command line, bundled with CEP
-  development): `ExManCmd.exe /install dist\DocsViewer-0.3.0.zxp`
+  development): `ExManCmd.exe /install dist\DocsViewer-0.3.1.zxp`
 - Any third-party ZXP installer (e.g. Anastasiy's Extension Manager)
 - Manual: a `.zxp` is a ZIP — for personal debug installs §2 is simpler.
 

@@ -15,6 +15,12 @@ if (-not (Test-Path $manifest)) {
     throw "Extension manifest not found: $manifest"
 }
 
+# Removal lives in uninstall.ps1 (single implementation, no drift).
+if ($Uninstall) {
+    & (Join-Path $PSScriptRoot 'uninstall.ps1')
+    return
+}
+
 $appData = [Environment]::GetFolderPath('ApplicationData')
 $cepRoot = Join-Path $appData 'Adobe\CEP\extensions'
 $dst = Join-Path $cepRoot 'com.docsviewer'
@@ -28,20 +34,14 @@ foreach ($legacy in @('CepWebBrowser', 'DocsViewer')) {
     }
 }
 
-if ($Uninstall) {
-    if (Test-Path $dst) {
-        Remove-Item $dst -Recurse -Force
-        Write-Host "Removed: $dst"
-    } else {
-        Write-Host "The extension was not installed."
-    }
-    exit 0
-}
-
+# A previous copy is removed wholesale first, so files deleted from the
+# repository cannot linger in the installed extension.
+if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
 
-# Copy everything except the signer's leftovers (META-INF/mimetype appear in
-# the source folder after a ZXP build); -Force also picks up the dotfile .debug.
+# Copy everything except the signer's leftovers (META-INF/mimetype would
+# appear in the source folder after a ZXP build); -Force picks up the
+# dotfile .debug.
 Get-ChildItem -Path $src -Force |
     Where-Object { $_.Name -notin @('META-INF', 'mimetype') } |
     Copy-Item -Destination $dst -Recurse -Force

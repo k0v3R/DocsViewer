@@ -1,6 +1,6 @@
 # Functional Specification — Docs Viewer
 
-Version: 0.3.0 · Status: implemented · Panel ID: `com.docsviewer.panel`
+Version: 0.3.1 · Status: implemented · Panel ID: `com.docsviewer.panel`
 
 ## 1. Purpose
 
@@ -26,7 +26,7 @@ added in the future), read-only, no site sign-in.
 ### 2.2 Also included (per product decision)
 | # | Requirement |
 |---|---|
-| N1 | Bottom control bar (document open only): open-in-browser + reload (left) · zoom / font size (panel-centered) · reading view + appearance (right) |
+| N1 | Bottom control bar (document open only): open-in-browser + reload (left) · zoom / font size (panel-centered) · appearance (Aa) + reading view (right) |
 | N2 | Uniform surface palette: toolbars and page share one host-matched background; the address input stays a fixed dark inset ([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)) |
 | N3 | Local debug install script + signed ZXP build script |
 | N4 | Reading appearance, **on by default for documents**: theme presets (Dark default / Light / Sepia), Serif/Sans font switch (default Serif), font size 10–32 px (default 12 px), line spacing 1–3 in 0.25 steps (default 1.5) — persisted |
@@ -43,6 +43,8 @@ added in the future), read-only, no site sign-in.
 
 ### 3.1 URL input
 - Input is trimmed; a value without a scheme is prefixed with `https://`.
+- A **×** at the right edge of the input (visible while it has text) clears
+  the input and refocuses it.
 - Only links to `docs.google.com` containing `/document|spreadsheets|presentation|drawings/d/<id>`
   are accepted. Anything else (other hosts, other Google services, non-http(s)
   schemes) is rejected with the notice *Only Google Docs links
@@ -99,8 +101,8 @@ construction.
   *No documents yet.*
 - The **bottom control bar** holds **Open in browser** and reload at the left
   edge, the zoom / font-size group **anchored exactly at the panel's center
-  line** (not centered between the button clusters), and the **reading view**
-  toggle with **Aa** at the right. It appears **only while a document is
+  line** (not centered between the button clusters), and **Aa** with the
+  **reading view** toggle at the right. It appears **only while a document is
   open** — the start page has no controls strip. There is no back/forward —
   previews are single-page, and recall between documents is the start page's job.
 - **× / close** shows the start page: the frame goes to `about:blank` and
@@ -148,7 +150,10 @@ construction.
   re-rendered in a sandboxed same-origin frame (`sandbox="allow-same-origin"`,
   deliberately without scripts) carrying `disable-nodejs`: the original
   document is never modified and the remote content cannot execute code.
-  Links inside the reading view open in the default browser. The browser's
+  Links inside the reading view open in the default browser; in-document `#`
+  anchors (a table of contents) scroll within the view. The keyboard `Ctrl`
+  `=` / `−` / `0` and `Escape` are forwarded from the same-origin reader
+  frame, so they keep working after clicking into the text. The browser's
   **context menu is suppressed** there (Back/Forward/Print/View source are
   meaningless) — except on **selected text**, where right-clicking keeps the
   selection and the Copy menu works.
@@ -199,13 +204,13 @@ construction.
 | Non-Google link pasted | Inline notice *Only Google Docs links…*, nothing loads |
 | Google Docs link of an unknown shape (folders, forms, short links) | Same rejection notice |
 | Site refuses framing | CEF's refusal notice inside the viewer; **Open in browser** fallback |
-| Document requires login | Google shows its sign-in redirect, which refuses to render (expected; out of scope) |
+| Document not shared publicly | Google answers the private document with a sign-in interstitial (a 401/403, or a redirect the panel refuses to follow); the panel covers the viewer with an explanatory *This document is not shared publicly…* panel — the sign-in form is never rendered (login inside the panel is out of scope). **Reload** after fixing the sharing opens the document |
 | Title fetch fails / times out | The entry keeps showing `Untitled document`; a fresh open retries |
 | Empty address bar on Go | No-op |
 | Reading view requested for a non-document | Button disabled, explanatory tooltip |
 | Export unavailable (forbidden, offline, malformed, > 4 MB) | Notice *Reader view is unavailable…*, the Google preview loads instead |
 | localStorage unavailable | Panel works; recents/zoom/appearance persistence silently disabled |
-| Panel too narrow | Toolbar icons stay; address input shrinks; toolbar wraps to two rows |
+| Panel too narrow | Toolbar icons stay; address input shrinks; the 240 px minimum width keeps the bottom-bar center group clear of the edge buttons |
 
 ## 5. Target environment
 
@@ -224,7 +229,10 @@ an unauthenticated GET of its `/preview` page (via the embedded Node runtime)
 to read its title, and — only when the reading view is enabled — one GET of
 its HTML export (`…/export?format=html`), which is rendered locally inside the
 panel's sandboxed frame. No cookies are attached and no credentials are
-involved — link-shared public documents only. Rendering the document in the
+involved — link-shared public documents only. Redirects are followed only
+while they stay on `docs.google.com`; Google's sign-in redirect (a
+non-public document) is never followed — it is detected and shown as a
+notice. Rendering the document in the
 preview is a normal browser request to Google (subject to Google's own
 tracking, as in any browser). State (documents, pins, zoom, appearance) stays
 in the extension's local CEP profile and never leaves the machine.

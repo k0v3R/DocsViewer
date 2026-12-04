@@ -60,7 +60,8 @@ The load path is deliberately narrow:
 1. Only `docs.google.com` hosts with `/document|spreadsheets|presentation|drawings/d/<id>`.
 2. Every accepted URL is rewritten to `…/preview` (only `resourcekey` survives).
 3. Titles and the optional HTML export are unauthenticated GETs via
-   `cep_node` (`httpsGetText`): byte cap, timeout, redirect cap, no cookies.
+   `cep_node` (`httpsGetText`): byte cap, timeout, redirect cap
+   (docs.google.com targets only), no cookies.
 4. The reader renders into `srcdoc` with `sandbox="allow-same-origin"`,
    `disable-nodejs`, and a sanitizer that drops `<script>`, `<link>`,
    `<meta>`, `on*` handlers, `javascript:` URLs and Google comments.

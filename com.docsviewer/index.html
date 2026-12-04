@@ -3,16 +3,23 @@
 <head>
   <meta charset="utf-8">
   <title>Docs Viewer</title>
-  <link rel="stylesheet" href="css/style.css?v=030">
+  <link rel="stylesheet" href="css/style.css?v=031">
 </head>
 <body>
   <div id="app">
 
-    <!-- Row 1, home mode: address bar -->
+    <!-- Row 1, home mode: address bar. The × inside the input clears it;
+         it is visible only while the input has text. -->
     <div class="toolbar" id="address-row">
-      <input id="address" type="text" spellcheck="false"
-             placeholder="Paste a Google Docs link…"
-             autocomplete="off">
+      <span id="address-box">
+        <input id="address" type="text" spellcheck="false"
+               placeholder="Paste a Google Docs link…"
+               autocomplete="off">
+        <button id="btn-clear" type="button" class="hidden" title="Clear"
+                aria-label="Clear input">
+          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </span>
       <button id="btn-go" type="button" title="Open (Enter)"
               aria-label="Open">Go</button>
     </div>
@@ -40,7 +47,7 @@
           <p><strong>Paste a Google Docs link above and press Enter</strong></p>
           <p>Documents open in a <em>read-only preview</em> &mdash; nothing can be
              edited from the panel.</p>
-          <p class="dim">All Google Docs types work: documents, spreadsheets,
+          <p>All Google Docs types work: documents, spreadsheets,
              presentations, drawings.<br>
              Links must be shared as
              <em>&ldquo;anyone with the link&rdquo;</em>.</p>
@@ -49,10 +56,22 @@
       <div id="zoomer">
         <iframe id="view" title="Document" tabindex="-1" disable-nodejs></iframe>
       </div>
+
+      <!-- Not-shared-publicly interstitial: covers the viewer area when the
+           document requires login (SPEC §4) — the frame never shows Google's
+           sign-in form, because logging in inside the panel is impossible. -->
+      <div id="doc-error" class="hidden">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3.2" y="7" width="9.6" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="10.5" r="1.1" fill="currentColor"/></svg>
+        <p class="doc-error-title">This document is not shared publicly</p>
+        <p>Docs Viewer opens documents shared as
+           <em>&ldquo;anyone with the link&rdquo;</em> only. In Google Docs,
+           set link sharing to <strong>Viewer</strong>, then paste the link
+           again.</p>
+      </div>
     </div>
 
     <!-- Bottom bar: open in browser · reload (left) · zoom / font size
-         (absolutely centered in the panel) · reading view · Aa (right) -->
+         (absolutely centered in the panel) · Aa · reading view (right) -->
     <div class="toolbar" id="controls-row">
       <button id="btn-external" type="button" title="Open in default browser" aria-label="Open in default browser">
         <svg viewBox="0 0 16 16"><path d="M10 3h3v3M13 3l-6.2 6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 10.3V12a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 12V6a1.5 1.5 0 0 1 1.5-1.5h1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -87,7 +106,7 @@
       </button>
     </div>
 
-    <!-- Reading appearance popover (theme presets · font family) -->
+    <!-- Reading appearance popover (theme presets · font family · line spacing) -->
     <div id="appearance-pop" class="hidden" role="dialog" aria-label="Reading appearance">
       <div class="pop-label">Theme</div>
       <div class="pop-row">
@@ -110,6 +129,6 @@
 
   </div>
   <script src="js/CSInterface.js"></script>
-  <script src="js/main.js?v=030"></script>
+  <script src="js/main.js?v=031"></script>
 </body>
 </html>

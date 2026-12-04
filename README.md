@@ -7,7 +7,7 @@
 Paste a public Google Docs link and read scripts, briefs or notes right inside
 the editing UI — no window switching, no sign-in, no clutter.
 
-[![Version](https://img.shields.io/badge/version-0.3.0-2d8ceb?style=flat-square)](https://github.com/k0v3R/DocsViewer/releases)
+[![Version](https://img.shields.io/badge/version-0.3.1-2d8ceb?style=flat-square)](https://github.com/k0v3R/DocsViewer/releases)
 [![CI](https://github.com/k0v3R/DocsViewer/actions/workflows/ci.yml/badge.svg)](https://github.com/k0v3R/DocsViewer/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-2d8ceb?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square)](docs/INSTALL.md)
@@ -101,7 +101,8 @@ document's original colors.
 
 1. Copy a link to a document shared as *"anyone with the link can view"*.
 2. Paste it on the start page, press **Enter** / **Go** — the address field
-   becomes the document title; **×** (or the home button) closes the document.
+   becomes the document title; **×** closes the document and returns to the
+   start page.
 3. Documents open **in the reading view** — Dark theme, serif text. The
    **book button** switches between it and Google's raw preview; **Aa** opens
    theme presets (Dark / Light / Sepia), the Serif/Sans switch and the
@@ -164,7 +165,8 @@ and `javascript:` URLs are stripped as defence in depth.
 - Documents render in Google's read-only preview or in the reading-view
   snapshot — formatting is close to, but not identical to, the full editor.
 - Keyboard zoom shortcuts work while the panel UI has focus; after clicking
-  inside the document use the toolbar buttons.
+  inside the Google preview use the toolbar buttons. In the reading view the
+  keys are forwarded from the frame and keep working.
 - Reading view is documents-only and shows a snapshot (Reload re-fetches);
   documents whose owner disallows downloads fall back to the Google preview.
 - Windows only (the install/build scripts are PowerShell). The panel itself

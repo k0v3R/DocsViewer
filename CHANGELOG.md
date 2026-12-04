@@ -4,13 +4,68 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-[Unreleased]: https://github.com/k0v3R/DocsViewer/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/k0v3R/DocsViewer/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.3.1
 [0.3.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.3.0
 [0.2.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.2.0
 [0.1.1]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.1.1
 [0.1.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.1.0
 
-## [Unreleased]
+## [0.3.1] — 2026-12-04
+
+First post-release patch: hardening from a full-project audit, an honest
+error state for documents that are not shared publicly, and the
+address-input ×.
+
+### Added
+- Address input: a **×** at the right edge (visible while the input has
+  text) clears the input and refocuses it
+- Documents that are **not shared publicly** get an explanatory
+  *This document is not shared publicly* panel over the viewer — Google's
+  sign-in form is never rendered; **Reload** after fixing the sharing opens
+  the document
+- **Resume/store hardening**: entries read from `docsviewer.docs` are
+  re-derived through `parseGoogleDoc()` on every read — a hand-edited store
+  can no longer open a non-canonical (e.g. editable) URL or an arbitrary host
+  (SECURITY.md, "Local state injection")
+- Exports **larger than 4 MB** now fail with a notice and fall back to the
+  Google preview, as SPEC §4 always said, instead of rendering a truncated page
+- The reader sanitizer works on the parsed DOM (DOMParser) — ordinary text
+  that merely looks like markup (` one=1`, `JavaScript: …`) is no longer
+  stripped from documents
+- Start page: no more spurious divider when **all** documents are pinned
+- Titles: hex entities (`&#x…;`) decode; emoji and astral characters survive
+  (`fromCodePoint` instead of `fromCharCode`)
+- Multi-account links (`…/document/u/1/d/<id>/…`) are accepted
+- Reading view: in-document `#` anchors (table of contents) scroll again;
+  `Ctrl` `=` / `−` / `0` and `Escape` keep working after clicking into the
+  text (keys are forwarded from the frame); a stray `about:blank` load no
+  longer hides the *Loading reader view…* notice early
+- `.notice-info` styling actually exists now (info notices rendered in the
+  danger-red color before)
+- Hover overlays and scrollbar thumbs follow the host theme (visible on
+  light Premiere skins)
+- Minimum panel width raised to 240 px — the centered zoom/font group no
+  longer overlaps the edge buttons
+- `build-zxp.ps1` fails on signing/verification errors and pins the
+  ZXPSignCmd download to a fixed commit; the ZXP no longer contains the
+  `.debug` file (built from a `%TEMP%` staging copy);
+  `install.ps1` replaces the installed folder wholesale (no stale files) and
+  delegates `-Uninstall` to `uninstall.ps1` (no duplicated logic)
+
+### Changed
+- Removed the dead session-stack leftovers (`historyStack`/`histPos`) —
+  back/forward was removed in 0.1.1; `reload()` and titles work off
+  `currentEntry`
+- `httpsGetText()` decodes UTF-8 incrementally (`string_decoder`), follows
+  only https redirects resolved via `new URL(relative, base)` (not the
+  deprecated `url.resolve`), and no longer re-concatenates the whole buffer
+  on every chunk
+- Removed unused screenshots (`reader-light`, `reader-sepia`,
+  `start-page-hover`); removed redundant `.hidden` CSS overrides; one shared
+  `CSInterface` instance instead of per-call construction
+- CI now checks the ES2017 baseline (`?.` / `??` absent) and the version
+  strings in `index.html` (`?v=`), the README badge and SPEC
 
 ## [0.3.0] — 2026-12-04
 
