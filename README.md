@@ -24,8 +24,6 @@ the editing UI — no window switching, no sign-in, no clutter.
 
 </div>
 
-![Reading view in Docs Viewer](docs/screenshots/reader-wide.png)
-
 ## Why
 
 Editing with a script, voiceover text, brief or shot list open in a browser tab
@@ -86,11 +84,11 @@ Premiere's embedded Node; the reading-view shots use a sample document.*
 
 | Start page | Reading view |
 |---|---|
-| ![Start page with recent documents and pins](docs/screenshots/start-page.png) | ![Reading view, dark theme](docs/screenshots/reader-dark.png) |
+| <img src="docs/screenshots/start-page.png" width="400" alt="Start page with recent documents and pins"> | <img src="docs/screenshots/reader-dark.png" width="400" alt="Reading view, dark theme"> |
 
 | Appearance popover | Non-Google link rejected |
 |---|---|
-| ![Appearance popover: theme, font, line spacing](docs/screenshots/appearance-popover.png) | ![Only Google Docs links can be opened](docs/screenshots/rejected-link.png) |
+| <img src="docs/screenshots/appearance-popover.png" width="400" alt="Appearance popover: theme, font, line spacing"> | <img src="docs/screenshots/rejected-link.png" width="400" alt="Only Google Docs links can be opened"> |
 
 **Reading themes.** Dark and Sepia recolor the text; Light keeps the
 document's original colors.
