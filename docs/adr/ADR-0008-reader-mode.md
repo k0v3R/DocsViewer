@@ -33,8 +33,9 @@
      per-element scaling, no leftover odd sizes). Line spacing is the same
      kind of global value (`--rd-line`), adjustable in the Aa popover.
   5. **Appearance model**: presets **Dark** (default), **Light**, **Sepia**;
-     **Serif** (Georgia, default) / **Sans**; font size 10–32 px (default 12);
-     line spacing 1–3 in 0.25 steps (default 1.5).
+     **Serif** (Georgia, default) / **Sans** / **Mono** (Consolas); font size
+     10–32 px (default 12, `A−` / label / `A+` in the Aa popover); line
+     spacing 1–3 in 0.25 steps (default 1.5).
      The export's own page geometry and paragraph spacing are **ignored**: our
      stylesheet zeroes `html/body` margins with `!important`, cancels the
      export's fixed page width (`max-width: none` — the body class caps the

@@ -47,7 +47,7 @@ construction, not by policy.
 | 🔒 | **Read-only by construction** | Only `docs.google.com` links of the four doc types; every URL is rewritten to its canonical `/preview` form. Other hosts are rejected with a clear notice. |
 | 📄 | **All four doc types** | Documents, spreadsheets, presentations, drawings — each with its Google-colored icon. |
 | 🕐 | **Start page with recents & pins** | Real document titles, last 10 unpinned; pinned documents never expire and always stay on top. Hover a row for **×** (remove) and **★** (pin). |
-| 📖 | **Reading view** (documents, on by default) | The document re-rendered with the panel's own stylesheet: **Dark** (default) / Light / Sepia, Serif/Sans, font size 10–32 px, line spacing 1–3. Bold, italic, lists, tables and images stay as in the original. |
+| 📖 | **Reading view** (documents, on by default) | The document re-rendered with the panel's own stylesheet: **Dark** (default) / Light / Sepia, Sans/Serif/Mono, font size 10–32 px, line spacing 1–3 — all in the **Aa** popover. Bold, italic, lists, tables and images stay as in the original. |
 | 🔍 | **Page zoom 25–300 %** | Buttons or `Ctrl` `=` / `−` / `0`; persists between sessions. In reading view the same keys change the font size. |
 | 🎨 | **Premiere look** | Panel colors auto-match the host theme; all surfaces share one background. |
 | 🌐 | **Open in browser** | Escape hatch on the bottom bar. |
@@ -88,7 +88,7 @@ Premiere's embedded Node; the reading-view shots use a sample document.*
 
 | Appearance popover | Non-Google link rejected |
 |---|---|
-| <img src="docs/screenshots/appearance-popover.png" width="400" alt="Appearance popover: theme, font, line spacing"> | <img src="docs/screenshots/rejected-link.png" width="400" alt="Only Google Docs links can be opened"> |
+| <img src="docs/screenshots/appearance-popover.png" width="400" alt="Appearance popover: theme, font, font size, line spacing"> | <img src="docs/screenshots/rejected-link.png" width="400" alt="Only Google Docs links can be opened"> |
 
 **Reading themes.** Dark and Sepia recolor the text; Light keeps the
 document's original colors.
@@ -103,12 +103,15 @@ document's original colors.
    start page.
 3. Documents open **in the reading view** — Dark theme, serif text. The
    **book button** switches between it and Google's raw preview; **Aa** opens
-   theme presets (Dark / Light / Sepia), the Serif/Sans switch and the
-   line-spacing control; `A−` / `A+` change the text size.
+   theme presets (Dark / Light / Sepia), the Sans/Serif/Mono switch, the
+   font-size stepper (`A−` / `A+`, click the value to reset) and the
+   line-spacing control.
 4. Zoom the Google preview with `−` / `+` or `Ctrl` `=` / `−` / `0`; click the
    percentage to reset to 100 %.
 5. Pin the documents you always need — they stay on the start page no matter
    how many others you open.
+6. The **tag button** on the start page's bottom bar shows the version and
+   links to the author's GitHub profile and the releases page.
 
 > Currently only Google Docs links are supported (all four doc types; other
 > document providers may be added in the future). Documents must be

@@ -34,22 +34,16 @@
       </button>
     </div>
 
-    <!-- Inline status line for notices (non-Google links, etc.) -->
-    <div id="notice" class="hidden"></div>
-
     <!-- Viewer (disable-nodejs: the remote page never gets Node access).
          The start page lives INSIDE the viewport: it is absolutely positioned
          and must only ever cover the viewer area, not the toolbars. -->
     <div id="viewport">
       <div id="home" class="home-panel">
         <div id="doc-list" role="list" aria-label="Recent documents"></div>
-        <div class="home-hint">
+        <div class="home-hint" id="home-hint">
           <p><strong>Paste a Google Docs link above and press Enter</strong></p>
-          <p>Documents open in a <em>read-only preview</em> &mdash; nothing can be
-             edited from the panel.</p>
           <p>All Google Docs types work: documents, spreadsheets,
-             presentations, drawings.<br>
-             Links must be shared as
+             presentations, drawings. Links must be shared as
              <em>&ldquo;anyone with the link&rdquo;</em>.</p>
         </div>
       </div>
@@ -68,10 +62,17 @@
            set link sharing to <strong>Viewer</strong>, then paste the link
            again.</p>
       </div>
+
+      <!-- Notice strip (rejected links, reader state, …): absolutely
+           positioned at the viewport's bottom edge — it overlays the content
+           and never shifts the toolbars or the document list. -->
+      <div id="notice" class="hidden"></div>
     </div>
 
-    <!-- Bottom bar: open in browser · reload (left) · zoom / font size
-         (absolutely centered in the panel) · Aa · reading view (right) -->
+    <!-- Bottom bar (both modes): open in browser · reload (left, document
+         mode) · zoom (absolutely centered in the panel, preview only) ·
+         Aa · reading view (right, reader only) · release tag (right, start
+         page only). Font size lives in the Aa popover. -->
     <div class="toolbar" id="controls-row">
       <button id="btn-external" type="button" title="Open in default browser" aria-label="Open in default browser">
         <svg viewBox="0 0 16 16"><path d="M10 3h3v3M13 3l-6.2 6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 10.3V12a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 12V6a1.5 1.5 0 0 1 1.5-1.5h1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -92,21 +93,18 @@
         </button>
       </span>
 
-      <span class="ctrl-group hidden" id="font-group">
-        <button id="btn-font-out" type="button" class="glyph-btn" title="Smaller text (Ctrl−)" aria-label="Smaller text">A−</button>
-        <button id="btn-font-label" type="button" title="Reset font size (Ctrl0)" class="zoom-label">12 px</button>
-        <button id="btn-font-in" type="button" class="glyph-btn" title="Larger text (Ctrl=)" aria-label="Larger text">A+</button>
-      </span>
-
       <span class="spacer"></span>
 
       <button id="btn-appearance" type="button" class="hidden" title="Reading appearance" aria-label="Reading appearance">Aa</button>
       <button id="btn-reader" type="button" title="Reading view" aria-label="Reading view">
         <svg viewBox="0 0 16 16"><path d="M8 3.3C6.8 2.5 5.2 2.1 3.4 2.1H2v11.1h1.6c1.7 0 3.2.4 4.4 1.2 1.2-.8 2.7-1.2 4.4-1.2H14V2.1h-1.4c-1.8 0-3.4.4-4.6 1.2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 3.3v11.1" stroke="currentColor" stroke-width="1.4"/></svg>
       </button>
+      <button id="btn-release" type="button" class="hidden" title="Docs Viewer" aria-label="Docs Viewer releases">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 11 3H4v7l9.59 9.59a2 2 0 0 0 2.82 0l4.18-4.18a2 2 0 0 0 0-2.82z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>
+      </button>
     </div>
 
-    <!-- Reading appearance popover (theme presets · font family · line spacing) -->
+    <!-- Reading appearance popover (theme presets · font family · font size · line spacing) -->
     <div id="appearance-pop" class="hidden" role="dialog" aria-label="Reading appearance">
       <div class="pop-label">Theme</div>
       <div class="pop-row">
@@ -115,15 +113,31 @@
         <button class="theme-swatch" data-theme="dark" type="button" title="Dark" aria-label="Dark"></button>
       </div>
       <div class="pop-label">Font</div>
-      <div class="pop-row pop-row--font">
+      <div class="pop-row">
         <button class="seg-btn" data-font="sans" type="button">Sans</button>
         <button class="seg-btn" data-font="serif" type="button">Serif</button>
+        <button class="seg-btn" data-font="mono" type="button">Mono</button>
+      </div>
+      <div class="pop-label">Font size</div>
+      <div class="pop-row">
+        <button id="btn-font-out" type="button" class="seg-btn line-step" title="Smaller text (Ctrl−)" aria-label="Smaller text">A&minus;</button>
+        <button id="btn-font-label" type="button" title="Reset font size (Ctrl0)" class="line-value" aria-label="Reset font size">12 px</button>
+        <button id="btn-font-in" type="button" class="seg-btn line-step" title="Larger text (Ctrl=)" aria-label="Larger text">A+</button>
       </div>
       <div class="pop-label">Line spacing</div>
       <div class="pop-row">
         <button id="line-down" type="button" class="seg-btn line-step" title="Tighter lines" aria-label="Tighter lines">&minus;</button>
         <button id="line-value" type="button" class="line-value" title="Reset line spacing (1.5)" aria-label="Reset line spacing">1.5</button>
         <button id="line-up" type="button" class="seg-btn line-step" title="Looser lines" aria-label="Looser lines">+</button>
+      </div>
+    </div>
+
+    <!-- Release / about popover (start page only, like Aa): two links -->
+    <div id="release-pop" class="hidden" role="dialog" aria-label="About Docs Viewer">
+      <div class="pop-label">Docs Viewer</div>
+      <div class="pop-row pop-row--pair">
+        <button id="btn-author" type="button" class="seg-btn toggle-btn" title="github.com/k0v3R" aria-label="k0v3R on GitHub">k0v3R</button>
+        <button id="btn-releases" type="button" class="seg-btn toggle-btn" title="Docs Viewer releases" aria-label="Docs Viewer releases">Releases</button>
       </div>
     </div>
 

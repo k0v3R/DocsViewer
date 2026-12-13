@@ -23,6 +23,12 @@
   var TITLE_TIMEOUT_MS = 8000;
   var TITLE_REDIRECTS_MAX = 3;
 
+  /* Footer tag button tooltip: keep in sync with the manifest bundle
+     version — CI (ci.yml, "Versions are consistent") enforces it. */
+  var CURRENT_VERSION = '0.3.1';
+  var AUTHOR_URL = 'https://github.com/k0v3R';
+  var RELEASES_URL = 'https://github.com/k0v3R/DocsViewer/releases';
+
   var ZOOM_MIN = 0.25;         // 25 %
   var ZOOM_MAX = 3;            // 300 %
   var ZOOM_STEP = 0.25;        // exact in binary, no float drift
@@ -38,6 +44,11 @@
   var LINE_MAX = 3;
   var LINE_STEP = 0.25;
   var LINE_DEFAULT = 1.5;
+  // Reader font presets (the data-font buttons in the Aa popover): the
+  // whitelist drives validation; rd-<font> maps to the family stacks in
+  // READER_CSS below (sans is the implicit default, no class needed).
+  var READER_FONTS = { sans: 1, serif: 1, mono: 1 };
+  var FAMILY_DEFAULT = 'serif';
   var EXPORT_MAX_BYTES = 4 * 1024 * 1024;
   var EXPORT_TIMEOUT_MS = 15000;
   var READER_THEMES = {
@@ -80,18 +91,22 @@
   var controlsRow = document.getElementById('controls-row');
   var appEl = document.getElementById('app');
   var zoomGroup = document.getElementById('zoom-group');
-  var fontGroup = document.getElementById('font-group');
   var btnFontOut = document.getElementById('btn-font-out');
   var btnFontLabel = document.getElementById('btn-font-label');
   var btnFontIn = document.getElementById('btn-font-in');
   var btnReader = document.getElementById('btn-reader');
   var btnAppearance = document.getElementById('btn-appearance');
   var appearancePop = document.getElementById('appearance-pop');
+  var btnRelease = document.getElementById('btn-release');
+  var releasePop = document.getElementById('release-pop');
+  var btnAuthor = document.getElementById('btn-author');
+  var btnReleases = document.getElementById('btn-releases');
   var btnLineDown = document.getElementById('line-down');
   var btnLineUp = document.getElementById('line-up');
   var btnLineValue = document.getElementById('line-value');
   var viewport = document.getElementById('viewport');
   var homePanel = document.getElementById('home');
+  var homeHint = document.getElementById('home-hint');
   var docList = document.getElementById('doc-list');
   var zoomer = document.getElementById('zoomer');
   var view = document.getElementById('view');
@@ -129,13 +144,21 @@
 
   // ------------------------------------------------------------------- notices
 
+  /* Every notice auto-hides after 3 seconds; the sticky flag is the one
+     exception — used only by the reader's loading state, which must stay
+     up until the view is ready or falls back to the preview. */
+  var NOTICE_TIMEOUT_MS = 3000;
+
   function showNotice(message, sticky, info) {
     notice.textContent = message;
     notice.classList.toggle('notice-info', !!info);
     notice.classList.remove('hidden');
     if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
     if (!sticky) {
-      noticeTimer = setTimeout(function () { notice.classList.add('hidden'); }, 4000);
+      noticeTimer = setTimeout(function () {
+        notice.classList.add('hidden');
+        noticeTimer = null;
+      }, NOTICE_TIMEOUT_MS);
     }
   }
 
@@ -301,12 +324,24 @@
 
   // -------------------------------------------------------------------- modes
 
+  /* The bottom bar is visible in both modes (SPEC §3.5): the left cluster
+     and the reading-view toggle belong to an open document, the release
+     tag to the start page. */
+  function setControlsMode(docMode) {
+    btnExternal.classList.toggle('hidden', !docMode);
+    btnReload.classList.toggle('hidden', !docMode);
+    btnReader.classList.toggle('hidden', !docMode);
+    btnRelease.classList.toggle('hidden', docMode);
+  }
+
   function showViewer() {
+    toggleReleasePop(false);
     addressRow.classList.add('hidden');
     docBar.classList.remove('hidden');
     homePanel.classList.add('hidden');
     zoomer.classList.remove('hidden');
-    controlsRow.classList.remove('hidden'); // controls belong to an open document
+    controlsRow.classList.remove('hidden');
+    setControlsMode(true);
     updateReaderUi();
   }
 
@@ -315,7 +350,8 @@
     docBar.classList.add('hidden');
     homePanel.classList.remove('hidden');
     zoomer.classList.add('hidden');
-    controlsRow.classList.add('hidden');
+    controlsRow.classList.remove('hidden');   // hosts the release tag
+    setControlsMode(false);
     updateReaderUi();
     renderHome();
   }
@@ -340,7 +376,14 @@
           var winHref = view.contentWindow.location.href;   // SecurityError when cross-origin
           blank = (winHref === 'about:blank' || winHref === '');
         } catch (crossOrigin) {
-          blank = false;                                    // cross-origin: real content
+          // contentDocument is null AND the window location throws: either a
+          // REAL cross-origin document (the Google preview) or the transient
+          // state while a same-origin navigation is being installed (observed
+          // right after view.src = 'about:blank': no document yet). The src
+          // attribute tells them apart — nothing cross-origin can be on
+          // screen while it still points at about:blank / nothing.
+          var target = view.getAttribute('src') || '';
+          blank = (target === 'about:blank' || target === '');
         }
       }
     } catch (e) {
@@ -694,6 +737,8 @@
     'body > *:first-child { margin-top: 0 !important; }',
     'html.rd-serif body, html.rd-serif body * {',
     '  font-family: Georgia, "Times New Roman", serif !important; }',
+    'html.rd-mono body, html.rd-mono body * {',
+    '  font-family: Consolas, "Cascadia Mono", "Lucida Console", monospace !important; }',
     'a { text-decoration: underline; }',
     'img { max-width: 100%; height: auto; }',
     'table { border-collapse: collapse; max-width: 100%; }',
@@ -744,6 +789,10 @@
     var theme = a.theme;
     // The old "panel" preset is gone; anything unknown (including it) → Dark.
     if (!hasOwn(READER_THEMES, theme)) { theme = 'dark'; }
+    // Font: whitelist-validated preset. The pre-Mono boolean `serif`
+    // migrates (false meant Sans); anything unknown → Serif.
+    var font = hasOwn(READER_FONTS, a.font) ? a.font
+      : (a.serif === false ? 'sans' : FAMILY_DEFAULT);
     return {
       // Reading view is the default for documents; only an explicit
       // user toggle-off turns it off.
@@ -751,7 +800,7 @@
       theme: theme,
       fontSize: Math.min(FONT_MAX, Math.max(FONT_MIN, fontSize)),
       lineHeight: lineHeight,
-      serif: a.serif !== false
+      font: font
     };
   }
 
@@ -837,7 +886,7 @@
       ';--rd-size:' + appearance.fontSize + 'px' +
       ';--rd-line:' + appearance.lineHeight;
     var cls = [];
-    if (appearance.serif) { cls.push('rd-serif'); }
+    if (appearance.font !== 'sans') { cls.push('rd-' + appearance.font); }
     if (appearance.theme !== 'light') { cls.push('rd-recolor'); }
     return '<!doctype html><html class="' + cls.join(' ') + '" style="' + vars + '"><head><meta charset="utf-8">' +
       '<title>' + escapeHtml(title) + '</title>' +
@@ -867,7 +916,8 @@
     root.style.setProperty('--rd-thumb-hover', colors.thumbHover);
     root.style.setProperty('--rd-size', appearance.fontSize + 'px');
     root.style.setProperty('--rd-line', String(appearance.lineHeight));
-    root.classList.toggle('rd-serif', appearance.serif);
+    root.classList.toggle('rd-serif', appearance.font === 'serif');
+    root.classList.toggle('rd-mono', appearance.font === 'mono');
     // Light keeps the document's own text colors; dark/sepia recolor it.
     root.classList.toggle('rd-recolor', appearance.theme !== 'light');
     // The frame itself gets the theme color: no white flash around the content.
@@ -1015,7 +1065,7 @@
     appearance.fontSize = next;
     store('appearance', appearance);
     applyReaderFontSize();
-    updateReaderUi();
+    renderAppearanceUi();
   }
 
   function formatLine(value) {
@@ -1050,8 +1100,9 @@
     renderAppearanceUi();
   }
 
-  function setReaderFont(serif) {
-    appearance.serif = !!serif;
+  function setReaderFont(font) {
+    if (!hasOwn(READER_FONTS, font)) { font = FAMILY_DEFAULT; }
+    appearance.font = font;
     store('appearance', appearance);
     applyReaderTheme();
     renderAppearanceUi();
@@ -1064,8 +1115,9 @@
     }
     var segs = appearancePop.querySelectorAll('[data-font]');
     for (var j = 0; j < segs.length; j++) {
-      segs[j].classList.toggle('active', segs[j].getAttribute('data-font') === (appearance.serif ? 'serif' : 'sans'));
+      segs[j].classList.toggle('active', segs[j].getAttribute('data-font') === appearance.font);
     }
+    btnFontLabel.textContent = appearance.fontSize + ' px';
     updateLineUi();
   }
 
@@ -1086,9 +1138,9 @@
     btnReader.title = label;
     btnReader.setAttribute('aria-label', label);
     btnAppearance.classList.toggle('hidden', !inReader);
-    fontGroup.classList.toggle('hidden', !inReader);
-    zoomGroup.classList.toggle('hidden', inReader);
-    btnFontLabel.textContent = appearance.fontSize + ' px';
+    // The zoom group needs a document to scale: hidden in the reading view
+    // AND on the start page (the bar itself is visible in both modes).
+    zoomGroup.classList.toggle('hidden', inReader || !currentEntry);
     if (inReader) { appEl.setAttribute('data-reader', '1'); }
     else { appEl.removeAttribute('data-reader'); view.style.background = ''; }
     if (!inReader) { toggleAppearancePop(false); }
@@ -1100,13 +1152,9 @@
     var list = getDocs();
     docList.textContent = '';
 
-    if (!list.length) {
-      var empty = document.createElement('div');
-      empty.className = 'home-empty';
-      empty.textContent = 'No documents yet.';
-      docList.appendChild(empty);
-      return;
-    }
+    // The hint block IS the empty state: it shows only while no document
+    // has been added yet and returns when the last entry is removed.
+    homeHint.classList.toggle('hidden', list.length > 0);
 
     // Pinned block first, then a divider, then the rest (the list is already
     // normalized: pinned first, most recent next — SPEC §3.6).
@@ -1184,8 +1232,10 @@
   function openExternalUrl(url) {
     if (window.cep && window.cep.util && typeof window.cep.util.openURLInDefaultBrowser === 'function') {
       window.cep.util.openURLInDefaultBrowser(url);
+    } else if (typeof window.open === 'function') {
+      window.open(url, '_blank');
     } else {
-      showNotice('This host does not support opening external browsers.');
+      showNotice(url, true, true);
     }
   }
 
@@ -1195,6 +1245,29 @@
       return;
     }
     openExternalUrl(currentEntry.url);
+  }
+
+  // ------------------------------------------------- release popover & links
+
+  /* The bottom bar's tag button (start page only) shows the running version
+     on hover and opens the release popover on click: two plain links — the
+     author's GitHub profile and the releases page. No version check, no
+     network requests from the panel itself. */
+
+  function toggleReleasePop(show) {
+    if (!homeVisible()) { return; }   // start page only
+    var on = (typeof show === 'boolean') ? show : releasePop.classList.contains('hidden');
+    releasePop.classList.toggle('hidden', !on);
+    btnRelease.classList.toggle('active', on);
+    if (on) { toggleAppearancePop(false); }
+  }
+
+  function openReleases() {
+    openExternalUrl(RELEASES_URL);
+  }
+
+  function openAuthor() {
+    openExternalUrl(AUTHOR_URL);
   }
 
   // ------------------------------------------------------------------- theming
@@ -1260,9 +1333,9 @@
   // ------------------------------------------------------------------ keyboard
 
   function onKeyDown(event) {
-    if (event.key === 'Escape' && !appearancePop.classList.contains('hidden')) {
-      toggleAppearancePop(false);
-      return;
+    if (event.key === 'Escape') {
+      if (!appearancePop.classList.contains('hidden')) { toggleAppearancePop(false); return; }
+      if (!releasePop.classList.contains('hidden')) { toggleReleasePop(false); return; }
     }
     if (!event.ctrlKey) { return; }
     if (readerActive) {
@@ -1298,6 +1371,7 @@
     forgetLegacyKeys();
     showHome();   // renders the start page itself
     renderAppearanceUi();
+    btnRelease.title = 'Docs Viewer v' + CURRENT_VERSION;
 
     btnGo.addEventListener('click', goFromInput);
     btnClear.addEventListener('click', function () {
@@ -1335,13 +1409,24 @@
     var fontBtns = appearancePop.querySelectorAll('[data-font]');
     for (var j = 0; j < fontBtns.length; j++) {
       (function (btn) {
-        btn.addEventListener('click', function () { setReaderFont(btn.getAttribute('data-font') === 'serif'); });
+        btn.addEventListener('click', function () { setReaderFont(btn.getAttribute('data-font')); });
       })(fontBtns[j]);
     }
+    btnRelease.addEventListener('click', function (event) {
+      event.stopPropagation();
+      toggleReleasePop();
+    });
+    btnAuthor.addEventListener('click', openAuthor);
+    btnReleases.addEventListener('click', openReleases);
     document.addEventListener('click', function (event) {
-      if (appearancePop.classList.contains('hidden')) { return; }
-      if (appearancePop.contains(event.target) || btnAppearance.contains(event.target)) { return; }
-      toggleAppearancePop(false);
+      if (!appearancePop.classList.contains('hidden') &&
+          !appearancePop.contains(event.target) && !btnAppearance.contains(event.target)) {
+        toggleAppearancePop(false);
+      }
+      if (!releasePop.classList.contains('hidden') &&
+          !releasePop.contains(event.target) && !btnRelease.contains(event.target)) {
+        toggleReleasePop(false);
+      }
     });
 
     input.addEventListener('keydown', function (event) {

@@ -73,21 +73,24 @@ the viewer:
 #app (column flex)
 ├── #address-row (row 1, home mode)   address input · Go
 ├── #doc-bar     (row 1, doc mode)    type icon · document title · × (close)
-├── #notice                           inline status line (rejected links, reader state)
 ├── #viewport (scroll container)
-│   ├── #home    (start page)         #doc-list rows (icon · name · pin) · hint
+│   ├── #home    (start page)         #doc-list rows (icon · name · pin) · hint (empty state only)
 │   └── #zoomer  ← transform: scale(--zoom), box = 100% * --zoom-fit
 │       └── <iframe disable-nodejs>   Google preview — or (reader) about:srcdoc
-├── #controls-row (bottom bar, doc mode only)
-│     open-in-browser · reload — [zoom−/label/zoom+ | font−/label/font+] — Aa · book(reader)
-└── #appearance-pop (reader only)     theme swatches · Serif/Sans · line spacing
-                                      (equal-column grid rows filling the width)
+│   └── #notice                       notice strip, absolute at the viewport's bottom edge
+│                                     (overlay — never reflows the toolbars or the list)
+├── #controls-row (bottom bar, both modes)
+│     open-in-browser · reload · book (doc mode) — zoom−/label/zoom+ (preview, centered) —
+│     Aa (reader) · release tag (start page)
+├── #appearance-pop (reader only)     theme swatches · Sans/Serif/Mono · font size · line spacing
+│                                     (equal-column grid rows filling the width)
+└── #release-pop (start page only)    k0v3R · Releases links
 ```
 
-The center group swaps by mode: **zoom** in the Google preview, **font size**
-in the reading view (`#zoom-group` / `#font-group`). It is absolutely
-positioned at the panel's midline (`left:50%; translateX(-50%)`) — strictly
-centered in the panel, independent of the button clusters at the edges.
+The zoom group is absolutely positioned at the panel's midline
+(`left:50%; translateX(-50%)`) — strictly centered in the panel, independent
+of the button clusters at the edges. It shows in the Google preview only;
+the reading view swaps zoom for the **font size** row in the Aa popover.
 
 Theming: CSS custom properties (`--bg`, `--fg`, `--accent`, …) re-skinned by
 `js/main.js` from `CSInterface.getHostEnvironment().appSkinInfo` — **uniform
@@ -168,9 +171,9 @@ reading view instead re-renders the document's **HTML export**
 enterReader()
   └─ httpsGetText('…/export?format=html')      cep_node, ≤3 docs.google.com redirects, 4 MB, 15 s
        └─ sanitizeExport()                     keep <body> + <style>, strip scripts/handlers
-            └─ buildReaderDocument()           export CSS + READER_CSS, theme vars inline
+                 └─ buildReaderDocument()           export CSS + READER_CSS, theme vars inline
                  └─ view.srcdoc                sandbox="allow-same-origin", disable-nodejs
-                      └─ onReaderFrameLoad()   --rd-bg/--rd-fg, rd-serif, font size, links, keys
+                      └─ onReaderFrameLoad()   --rd-bg/--rd-fg, rd-serif/rd-mono, font size, links, keys
 ```
 
 - **Sandbox**: `allow-same-origin` without `allow-scripts` — the parent can
@@ -197,8 +200,13 @@ enterReader()
 - **Font size**: one global value — `READER_CSS` sets
   `font-size: var(--rd-size) !important` on every element and
   `applyReaderFontSize()` writes `--rd-size` from `appearance.fontSize`
-  (10–32 px, default 12). The chosen size therefore applies to the whole
-  text; export fragments with their own sizes are normalized.
+  (10–32 px, default 12; `A−` / label / `A+` in the Aa popover). The chosen
+  size therefore applies to the whole text; export fragments with their own
+  sizes are normalized.
+- **Font family**: `appearance.font` (`sans` / `serif` / `mono`,
+  whitelist-validated; the pre-Mono boolean `serif` migrates) maps to the
+  `rd-serif` / `rd-mono` classes on the reader's `<html>` — `READER_CSS`
+  overrides the family only for those; `sans` is the implicit default.
 - **Line spacing**: the same pattern — `--rd-line` (default 1.5, step 0.25,
   range 1–3) is written by `applyReaderTheme()`/`setLineHeight()` from the
   Aa popover; `--rd-line` drives `line-height` on every element.
@@ -219,7 +227,7 @@ All state is in the extension's CEP localStorage profile (per-user, on disk):
 | `docsviewer.docs` | JSON array of document entries `{id, type, title, url, pinned, openedAt}`; pinned first, most-recent rest, unpinned capped at 10 |
 | `docsviewer.lastDoc` | id of the document to resume on panel open (cleared by ×/Home) |
 | `docsviewer.zoom` | last zoom factor |
-| `docsviewer.appearance` | reading view settings `{ reader, theme, fontSize, lineHeight, serif }`, defaults `{ true, dark, 12, 1.5, serif }` |
+| `docsviewer.appearance` | reading view settings `{ reader, theme, fontSize, lineHeight, font }`, defaults `{ true, dark, 12, 1.5, serif }` |
 
 (The pre-0.1.1 `recents`/`lastUrl` keys are removed on startup.)
 

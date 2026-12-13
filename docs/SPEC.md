@@ -26,10 +26,10 @@ added in the future), read-only, no site sign-in.
 ### 2.2 Also included (per product decision)
 | # | Requirement |
 |---|---|
-| N1 | Bottom control bar (document open only): open-in-browser + reload (left) · zoom / font size (panel-centered) · appearance (Aa) + reading view (right) |
+| N1 | Bottom control bar (both modes): open-in-browser + reload (left, document only) · zoom (panel-centered, preview only) · appearance (Aa) + reading view (right, reader only) · release tag (right, start page only); font size lives in the Aa popover |
 | N2 | Uniform surface palette: toolbars and page share one host-matched background; the address input stays a fixed dark inset ([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)) |
 | N3 | Local debug install script + signed ZXP build script |
-| N4 | Reading appearance, **on by default for documents**: theme presets (Dark default / Light / Sepia), Serif/Sans font switch (default Serif), font size 10–32 px (default 12 px), line spacing 1–3 in 0.25 steps (default 1.5) — persisted |
+| N4 | Reading appearance, **on by default for documents**: theme presets (Dark default / Light / Sepia), Sans/Serif/Mono font switch (default Serif), font size 10–32 px (default 12 px), line spacing 1–3 in 0.25 steps (default 1.5) — all in the **Aa** popover, persisted |
 
 ### 2.3 Out of scope
 - Any host other than `docs.google.com` ([ADR-0006](adr/ADR-0006-google-docs-only-and-readonly.md) supersedes the earlier open-host policy)
@@ -40,6 +40,13 @@ added in the future), read-only, no site sign-in.
 - Support for hosts other than Premiere Pro
 
 ## 3. Functional behavior
+
+> **Notices** (rejected links, reader state, …) render as a strip
+> **overlaying the bottom of the viewport, directly above the bottom
+> bar** — they never reflow or shift the toolbars or the document list —
+> and **auto-hide after 3 seconds**. The only exception is *Loading
+> reader view…*, which stays until the reading view is ready or falls
+> back to the preview.
 
 ### 3.1 URL input
 - Input is trimmed; a value without a scheme is prefixed with `https://`.
@@ -83,28 +90,31 @@ construction.
   (the viewer pans the overflow); zoomed out, it reflows wider and shows more
   content — like desktop browser zoom in both directions.
 - The value persists across panel reopen / application restarts (localStorage).
-- Reading view replaces the zoom controls with **font-size** controls: the
-  reading view always presents the document at 100 % and restores the saved
-  zoom when the user leaves it (§3.8).
+- Reading view **hides the zoom group**: the reading view always presents
+  the document at 100 % and restores the saved zoom when the user leaves it
+  (§3.8). Text size there is changed with the **font size** in the Aa
+  popover, not with zoom.
 
 ### 3.5 Start page, closing and resume
 - **Start page** (shown when no document is open): the list of recent
   documents — type-colored icon + file name (never a URL). Clicking a row
-  opens the document. Below the list: a short hint (Google Docs only ·
-  read-only · paste a link above). The start page is chrome: its text
-  **cannot be selected** and **right-click does nothing**; the address input
-  keeps its normal menu (paste) and the document area keeps normal
-  selection/context behaviour. The list is top-aligned; the hint block fills
-  the remaining height and is **vertically centred** in it — when the list
-  grows long the hint is simply **pushed below the list** (10 px gap, the
-  page scrolls) and is never overlapped. An empty list shows a **centred**
-  *No documents yet.*
-- The **bottom control bar** holds **Open in browser** and reload at the left
-  edge, the zoom / font-size group **anchored exactly at the panel's center
-  line** (not centered between the button clusters), and **Aa** with the
-  **reading view** toggle at the right. It appears **only while a document is
-  open** — the start page has no controls strip. There is no back/forward —
-  previews are single-page, and recall between documents is the start page's job.
+  opens the document. The start page is chrome: its text **cannot be
+  selected** and **right-click does nothing**; the address input keeps its
+  normal menu (paste) and the document area keeps normal
+  selection/context behaviour.
+- The **hint block** (paste a link above · all Google Docs types work ·
+  links must be shared as "anyone with the link") is the empty state:
+  while the list has no entries it fills the remaining height,
+  **vertically centred**. It **disappears as soon as a first document is
+  added** and returns when the last entry is removed — there is no
+  separate empty-state placeholder.
+- The **bottom control bar is visible in both modes**. With a document
+  open: **Open in browser** and reload at the left edge, the zoom group
+  **anchored exactly at the panel's center line** (not centered between the
+  button clusters), and **Aa** with the **reading view** toggle at the
+  right. On the start page only the **release tag** remains (§3.9). There
+  is no back/forward — previews are single-page, and recall between
+  documents is the start page's job.
 - **× / close** shows the start page: the frame goes to `about:blank` and
   `lastDoc` is cleared, making the start page the resume point.
 - On reopen the panel resumes the last opened document (by id, if still in the
@@ -171,19 +181,22 @@ construction.
   - **theme** — Dark (default), Light, Sepia; Dark and Sepia also recolor the
     text to the theme's foreground, while **Light keeps the document's
     original colors** (only the typography and page background change);
-  - **font family** — Serif (Georgia, default) or Sans (system UI);
+  - **font family** — Serif (Georgia, default), Sans (system UI) or
+    Mono (Consolas);
   - **font size** — 10–32 px in 1 px steps, default 12 px, applied
     **uniformly to the whole text** — fragments that carry their own sizes in
     the export are normalized, and the label is the real rendered size, with
-    `−` / `label` / `+` in the bottom bar and `Ctrl` `=` / `−` / `0`;
+    `A−` / `label` / `A+` in the **Aa** popover (clicking the label resets
+    to 12 px) and `Ctrl` `=` / `−` / `0`;
   - **line spacing** — 1–3 in 0.25 steps, default 1.5, set in the **Aa**
     popover (`−` / value / `+`, the value resets to 1.5) with the same
     whole-text effect.
-- **Aa** opens the appearance popover (theme swatches, font switch, line
-  spacing); the settings persist under `docsviewer.appearance` and apply to
-  every document. The popover is compact (172 px) and its rows are equal-column
-  grids: every row fills the popover's full width evenly — no leftover space
-  on the right.
+- **Aa** opens the appearance popover — theme swatches, the font switch,
+  the font-size row and line spacing, top to bottom; the settings persist
+  under `docsviewer.appearance` and apply to every document. The popover is
+  compact (172 px) and its rows are equal-column grids: every row fills the
+  popover's full width evenly — no leftover space on the right. On short
+  panels the popover scrolls instead of spilling off the top.
   The popover closes on **any click outside it** — on the panel chrome, in the
   document area (the reader frame reports clicks back to the panel) — and on
   Escape.
@@ -196,6 +209,18 @@ construction.
   larger than 4 MB) the panel shows a notice and falls back to the Google
   preview. Outside Adobe Premiere (no embedded Node) a built-in demo document
   is rendered so the interface can be exercised in the dev browser.
+
+### 3.9 Release button & links
+- On the **start page only**, the bottom bar's right side holds a
+  **release button** (tag icon; hidden while a document is open). Its
+  tooltip shows the running version (*Docs Viewer vX.Y.Z*). Clicking it
+  opens a small popover (like the Aa one, anchored bottom-right) — it does
+  not navigate anywhere by itself.
+- The popover holds two link buttons side by side: **k0v3R** (the author's
+  GitHub profile, `github.com/k0v3R`) and **Releases**
+  (`github.com/k0v3R/DocsViewer/releases`). Both open in the default
+  browser. There is no update check and no network request from the panel
+  itself.
 
 ## 4. Error & edge behavior
 
@@ -210,7 +235,7 @@ construction.
 | Reading view requested for a non-document | Button disabled, explanatory tooltip |
 | Export unavailable (forbidden, offline, malformed, > 4 MB) | Notice *Reader view is unavailable…*, the Google preview loads instead |
 | localStorage unavailable | Panel works; recents/zoom/appearance persistence silently disabled |
-| Panel too narrow | Toolbar icons stay; address input shrinks; the 240 px minimum width keeps the bottom-bar center group clear of the edge buttons |
+| Panel too narrow | Toolbar icons stay; address input shrinks; the 240 px minimum width keeps the bottom-bar center group clear of the edge buttons. On short panels (220 px minimum height) the Aa / release popovers scroll instead of spilling off the top |
 
 ## 5. Target environment
 
@@ -234,5 +259,7 @@ while they stay on `docs.google.com`; Google's sign-in redirect (a
 non-public document) is never followed — it is detected and shown as a
 notice. Rendering the document in the
 preview is a normal browser request to Google (subject to Google's own
-tracking, as in any browser). State (documents, pins, zoom, appearance) stays
+tracking, as in any browser). The release popover's links (§3.9) open in the
+default browser; the panel itself performs no other network requests — no
+update check, no telemetry. State (documents, pins, zoom, appearance) stays
 in the extension's local CEP profile and never leaves the machine.

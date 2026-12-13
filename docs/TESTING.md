@@ -10,13 +10,14 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       `%APPDATA%\Adobe\CEP\extensions\com.docsviewer\` (`CSXS\manifest.xml`,
       `index.html`, `js\`, `css\`, `.debug`)
 - [ ] After restarting Premiere Pro: **Window → Extensions → Docs Viewer**
-      opens the panel; the start page shows the hint and an empty
-      "No documents yet." list
+      opens the panel; the empty start page shows the **centred hint block**
+      and the bottom bar with the **release tag** (no "No documents yet."
+      text anywhere)
 - [ ] Visual: the start page does **not** cover the toolbars — the address row
-      (input + Go) stays on top and the **bottom bar is hidden** on the start
-      page; with a document open the doc bar (icon + title + ×) replaces the
-      address row and the bottom bar (open-in-browser · reload · zoom or
-      font size · Aa · book) appears below the viewer
+      (input + Go) stays on top and the bottom bar shows **only the release
+      tag**; with a document open the doc bar (icon + title + ×) replaces the
+      address row and the bottom bar (open-in-browser · reload · zoom · Aa ·
+      book) appears below the viewer with the tag hidden
 
 ## 1. Google-Docs-only pipeline (R1, R2)
 
@@ -65,9 +66,17 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] Open 12+ documents → unpinned entries hold at 10 (oldest dropped)
 - [ ] Start page: text cannot be selected and **right-click does nothing**;
       the address input still has the normal paste menu
-- [ ] Start-page layout: empty list shows a **centred** *No documents yet.*;
-      with few documents the hint sits **vertically centred** below the list,
-      with many it is pushed below (≈10 px gap, no overlap, the page scrolls)
+- [ ] Start-page layout: an empty list shows the hint block **vertically
+      centred**; once a document is added the hint is **gone** (it returns
+      after the last entry is removed with the row ×)
+- [ ] Notices (e.g. a rejected link) appear as a strip **directly above the
+      bottom bar** and never push the document list down; they auto-hide
+      after **3 seconds**
+- [ ] **Release tag** (start page only): the tooltip shows *Docs Viewer
+      v<version>*; a click opens a small popover with **k0v3R** and
+      **Releases** buttons (each opens the default browser); the popover
+      closes on an outside click and on Escape, and the tag is hidden while
+      a document is open
 - [ ] Hover a row → a **×** and a **★** fade in (Feather icons), the name
       does not shift; click **★** twice → the row pins (filled star) and
       unpins
@@ -119,25 +128,28 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       **square** (no rounded thumb, no light track, no arrow buttons); in
       Light/Sepia themes the thumb darkens to stay visible
 - [ ] Bottom bar order: **open-in-browser · reload** at the left edge, the
-      zoom / font group exactly at the panel's center line, **Aa · book** at
-      the right
+      zoom group exactly at the panel's center line, **Aa · book** at the
+      right (the release tag is hidden while a document is open)
 - [ ] Formatting survives: **bold**, *italic*, ~~strikethrough~~, headings,
       numbered/bulleted lists, tables and images look as in the original
-- [ ] The **Aa** popover switches Light / Sepia / Dark and **Serif/Sans** live
-      (no Panel preset; an older saved Panel value comes up as Dark);
-      **Light keeps the document's original text colors** (coloured text
-      stays coloured), Dark/Sepia recolor it
+- [ ] The **Aa** popover switches Light / Sepia / Dark and **Sans / Serif /
+      Mono** live (no Panel preset; an older saved Panel value comes up as
+      Dark); **Light keeps the document's original text colors** (coloured
+      text stays coloured), Dark/Sepia recolor it
+- [ ] **Mono** renders the text in a monospace family (Consolas); a store
+      saved by an older version with Sans (`serif: false`) comes up as Sans
 - [ ] The **Aa** popover closes on **any click outside it** — on the panel
       chrome **and inside the document area** — and on Escape
 - [ ] The **Aa** popover is compact and its rows fill its width evenly — no
-      empty strip on the right (theme swatches and line-spacing columns align,
-      Sans/Serif split the row in half)
-- [ ] Font size: `A−` / `A+` step 10–32 px, the label shows e.g. `12 px` and
-      **all text uses that size** — headings and any odd-sized fragments from
-      the original included; clicking the label resets to 12; `Ctrl` `=` /
-      `−` / `0` do the same
-- [ ] In reading view the zoom group is replaced by the font group; leaving
-      the view restores the zoom group and the saved zoom (e.g. 150 %)
+      empty strip on the right (theme swatches, the font trio and the
+      font-size / line-spacing steppers share the same three columns)
+- [ ] Font size (in the **Aa** popover): `A−` / `A+` step 10–32 px, the
+      label shows e.g. `12 px` and **all text uses that size** — headings
+      and any odd-sized fragments from the original included; clicking the
+      label resets to 12; `Ctrl` `=` / `−` / `0` do the same
+- [ ] In reading view the zoom group is hidden (text size lives in the Aa
+      popover); leaving the view restores the zoom group and the saved zoom
+      (e.g. 150 %)
 - [ ] **Reload** re-fetches the export (new edits in Google appear)
 - [ ] Links inside the document open in the default browser, not inside the panel
 - [ ] A document with a table of contents: clicking an `#…` link scrolls
@@ -154,7 +166,7 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       *Reader view is unavailable…* + the Google preview loads
 - [ ] The reading view choice and appearance settings survive panel reopen
 - [ ] Dev browser only (no Premiere): reading view shows the built-in demo
-      document (formatting, themes, font size and Serif all work)
+      document (formatting, themes, font size, Serif and Mono all work)
 
 ## 8. Developer checks
 

@@ -53,9 +53,11 @@ jobs:
           assert f"$Version = '{v}'" in build, "build-zxp.ps1 version mismatch"
           assert f"## [{v}]" in changelog or "## [Unreleased]" in changelog, "version missing from changelog"
           index_html = pathlib.Path("com.docsviewer/index.html").read_text(encoding="utf-8")
+          main_js = pathlib.Path("com.docsviewer/js/main.js").read_text(encoding="utf-8")
           readme = pathlib.Path("README.md").read_text(encoding="utf-8")
           spec = pathlib.Path("docs/SPEC.md").read_text(encoding="utf-8")
           assert f"?v={v.replace('.', '')}" in index_html, "index.html cache-buster ?v= mismatch"
+          assert f"var CURRENT_VERSION = '{v}';" in main_js, "main.js CURRENT_VERSION mismatch (release-tag tooltip)"
           assert f"version-{v}-" in readme, "README version badge mismatch"
           assert f"Version: {v}" in spec, "SPEC version mismatch"
           print("versions ok:", v)

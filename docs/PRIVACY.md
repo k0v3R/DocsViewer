@@ -37,7 +37,7 @@ All user state lives in the extension's CEP `localStorage` profile
 | `docsviewer.docs` | recent document entries: `{id, type, title, url, pinned, openedAt}`; unpinned capped at 10 |
 | `docsviewer.lastDoc` | id of the document to resume on panel open |
 | `docsviewer.zoom` | last preview zoom factor |
-| `docsviewer.appearance` | reading-view settings `{reader, theme, fontSize, lineHeight, serif}` |
+| `docsviewer.appearance` | reading-view settings `{reader, theme, fontSize, lineHeight, font}` |
 
 The list of documents is local to the machine. Removing the extension
 (`scripts\uninstall.ps1`) leaves that storage in place; panel state is not

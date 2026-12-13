@@ -11,6 +11,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 [0.1.1]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.1.1
 [0.1.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.1.0
 
+## [Unreleased]
+
+### Added
+- Reading appearance: a **Mono** font preset (Consolas) alongside
+  Sans / Serif
+- **Release button** on the bottom bar (start page only; hidden while a
+  document is open): its tooltip shows the running version, and a click
+  opens a small popover (like Aa) with two link buttons — **k0v3R** and
+  **Releases** — opening the author's GitHub profile and the releases page
+  in the default browser. No version check, no network requests from the
+  panel itself
+
+### Changed
+- **Font size moved into the Aa popover** — its own `A−` / label / `A+`
+  row between Font and Line spacing (the label resets to 12 px; `Ctrl`
+  `=` / `−` / `0` keep working). The bottom bar now keeps the zoom group
+  (preview only) at the center and Aa · book at the right
+- Notices (rejected links, reader state, …) render as a strip **overlaying
+  the bottom of the viewport, directly above the bottom bar** — showing one
+  never moves the document list or the toolbars, and all of them auto-hide
+  after **3 seconds**. The only exception is *Loading reader view…*, which
+  stays until the reading view is ready or falls back to the preview
+- The **bottom control bar is visible on the start page too**: it hosts the
+  release tag there; the document controls (open-in-browser · reload ·
+  zoom · reading-view toggle) appear only while a document is open
+- Start page: the hint block shows **only while the list is empty** — it
+  disappears as soon as a first document is added and returns when the
+  last one is removed
+
+### Fixed
+- Closing a document could leave the panel on an **empty viewer** instead
+  of the start page: the iframe's `load` event for the `about:blank`
+  navigation can fire while the frame has **no document yet** (no
+  `contentDocument`, and its window location throws), which the blank
+  check misread as cross-origin "real content". The check now falls back
+  to the iframe's `src` attribute — while it points at `about:blank`,
+  nothing cross-origin can be on screen
+
+### Removed
+- The *No documents yet.* placeholder (the hint block is the empty state
+  now)
+
 ## [0.3.1] — 2026-12-04
 
 First post-release patch: hardening from a full-project audit, an honest

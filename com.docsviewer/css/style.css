@@ -58,10 +58,11 @@ html, body {
   border-bottom: 1px solid var(--border);
 }
 
-/* The controls bar sits at the BOTTOM of the panel: separator on top.
-   Left cluster (open-in-browser · reload) and right cluster (reader · Aa)
-   hug the edges; the zoom / font groups are anchored to the CENTER of the
-   panel itself, not to the gap between the clusters. */
+/* The controls bar sits at the BOTTOM of the panel in BOTH modes:
+   separator on top. Document mode: open-in-browser · reload (left) and the
+   zoom group anchored to the CENTER of the panel itself; start page: only
+   the release tag (right). Aa · reading view join the right cluster while
+   the reading view is active (font size lives in the Aa popover). */
 #controls-row {
   position: relative;
   border-bottom: 0;
@@ -133,8 +134,7 @@ button svg { width: 15px; height: 15px; }
 
 #btn-go { width: auto; padding: 0 8px; }
 
-#btn-zoom-label,
-#btn-font-label {
+#btn-zoom-label {
   width: auto;
   min-width: 44px;
   padding: 0 4px;
@@ -143,8 +143,9 @@ button svg { width: 15px; height: 15px; }
   letter-spacing: 0.02em;
 }
 
-/* Center groups swap by mode: zoom in the Google preview, font size in reader.
-   Absolutely centered: exactly at the panel's midline in both modes. */
+/* Zoom group: absolutely centered — exactly at the panel's midline, not in
+   the gap between the clusters. Shown in the Google preview only; the
+   reading view uses the font size from the Aa popover instead. */
 .ctrl-group {
   display: inline-flex;
   align-items: center;
@@ -153,8 +154,6 @@ button svg { width: 15px; height: 15px; }
   left: 50%;
   transform: translateX(-50%);
 }
-
-.glyph-btn { font-size: 12px; letter-spacing: -0.02em; }
 
 /* -------------------------------------------------- reading view controls */
 
@@ -172,7 +171,8 @@ button svg { width: 15px; height: 15px; }
   font-size: 12px;
 }
 
-#btn-appearance.active { background: var(--overlay-strong); }
+#btn-appearance.active,
+#btn-release.active { background: var(--overlay-strong); }
 
 button:disabled { opacity: 0.35; }
 button:disabled:hover { background: transparent; }
@@ -181,13 +181,16 @@ button:disabled:hover { background: transparent; }
    theme color inline (main.js); this is the fallback — no white flash. */
 #app[data-reader="1"] #view { background: #1d1d1d; }
 
-/* ------------------------------------------------------ appearance popover */
+/* -------------------------------------- appearance & release popovers */
 
-#appearance-pop {
+#appearance-pop, #release-pop {
   position: absolute;
   right: 6px;
   bottom: 40px;
   z-index: 10;
+  /* Short panels: the popover scrolls instead of spilling off the top. */
+  max-height: calc(100% - 48px);
+  overflow-y: auto;
   min-width: 172px;
   padding: 8px 10px 10px;
   background: var(--bg-toolbar);
@@ -205,16 +208,14 @@ button:disabled:hover { background: transparent; }
 }
 
 /* Each row is a 3-column grid with equal columns, so Theme swatches, the
-   line-spacing − value + controls and the Sans/Serif pair all fill the
-   popover width evenly — no leftover space on the right. */
+   Sans/Serif/Mono trio and the font-size / line-spacing − value + controls
+   all fill the popover width evenly — no leftover space on the right. */
 .pop-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
   align-items: center;
 }
-
-.pop-row--font { grid-template-columns: 1fr 1fr; }
 
 .theme-swatch {
   width: auto;
@@ -239,6 +240,7 @@ button:disabled:hover { background: transparent; }
   height: 24px;
   border: 1px solid var(--border-input);
   border-radius: 3px;
+  font-size: 11px;
 }
 
 .seg-btn.active {
@@ -247,8 +249,13 @@ button:disabled:hover { background: transparent; }
   color: #fff;
 }
 
-/* Line-spacing row: − value + (value is the reset button); all three
-   columns are the same width as the Theme swatch columns */
+/* Release-popover links: two buttons side by side, each filling its half. */
+.toggle-btn { width: 100%; }
+
+.pop-row--pair { grid-template-columns: 1fr 1fr; }
+
+/* Font-size and line-spacing rows: − value + (value is the reset button);
+   all three columns are the same width as the Theme swatch columns */
 .seg-btn.line-step { padding: 0; }
 
 .line-value {
@@ -284,12 +291,20 @@ button:disabled:hover { background: transparent; }
 
 /* ------------------------------------------------------------------ notice */
 
+/* Notice strip: overlay pinned to the viewport's bottom edge (directly
+   above the bottom bar) — showing it never moves any other element.
+   No z-index on purpose: it must stay BELOW the popovers (z-index 10),
+   so a long-lived notice (Loading reader view…) never covers an open Aa. */
 #notice {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   padding: 3px 8px;
   background: var(--bg);
   color: var(--danger);
   font-size: 11px;
-  border-bottom: 1px solid var(--border);
+  border-top: 1px solid var(--border);
 }
 
 /* Informational notices (reader loading state) are dim, not danger-red. */
@@ -307,8 +322,8 @@ button:disabled:hover { background: transparent; }
   /* Start page is chrome, not a document: no text selection. */
   user-select: none;
   -webkit-user-select: none;
-  /* The hint block fills the leftover height and centers itself in it; a
-     long list simply pushes it down (the panel scrolls), no overlap. */
+  /* The empty-state hint (shown only while the list has no entries) fills
+     the leftover height and centers itself in it. */
   display: flex;
   flex-direction: column;
 }
@@ -316,12 +331,6 @@ button:disabled:hover { background: transparent; }
 #doc-list {
   flex: none;
   margin-bottom: 10px;
-}
-
-.home-empty {
-  padding: 8px 6px;
-  color: var(--fg-dim);
-  text-align: center;
 }
 
 .doc-row {
