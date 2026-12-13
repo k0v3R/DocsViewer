@@ -54,8 +54,9 @@ C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\com.docsviewer\   (all 
 ```
 
 Copy `CSXS/`, `index.html`, `css/`, `js/`, `.debug` from `com.docsviewer/`
-into that folder (if a ZXP was built in this tree, skip the `META-INF/` and
-`mimetype` leftovers the signer writes into the source folder).
+into that folder (nothing to skip — since 0.3.1 the ZXP build signs a
+`%TEMP%` staging copy, so the signer's `META-INF/` and `mimetype` leftovers
+never appear in the repository).
 
 ### 3.2 Enable debug mode (unsigned extensions)
 
@@ -101,16 +102,16 @@ self-signed** cert (it is in the public repository). Override it with
 `-CertPassword <pw>` if you do not want the default. A self-signed cert is
 not a user-data secret; it only signs the package.
 
-Note: the signer writes `mimetype` and `META-INF/` into the *source* folder
-while signing — they are git-ignored and excluded from installs. No `-tsa`
-timestamp is applied: ZXPSignCmd 4.1.103 aborts signing when the timestamp
-step fails, and a self-signed personal cert does not need one.
+Note: since 0.3.1 signing happens in a `%TEMP%` staging copy, so the
+`mimetype` and `META-INF/` the signer writes never touch the repository. No
+`-tsa` timestamp is applied: ZXPSignCmd 4.1.103 aborts signing when the
+timestamp step fails, and a self-signed personal cert does not need one.
 
 ### 4.2 Install the ZXP
 
 Options on a target machine:
 - **ExManCmd** (Adobe Extension Manager command line, bundled with CEP
-  development): `ExManCmd.exe /install dist\DocsViewer-0.3.1.zxp`
+  development): `ExManCmd.exe /install dist\DocsViewer-<version>.zxp`
 - Any third-party ZXP installer (e.g. Anastasiy's Extension Manager)
 - Manual: a `.zxp` is a ZIP — for personal debug installs §2 is simpler.
 

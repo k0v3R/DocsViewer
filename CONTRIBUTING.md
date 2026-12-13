@@ -1,4 +1,4 @@
-# Contributing to Docs Viewer
+# Contributing — Docs Viewer
 
 Thanks for considering a contribution. This is a small, focused panel —
 the fastest way to get a PR merged is to keep it that way.
@@ -29,7 +29,7 @@ Node (`cep_node`) and fall back to a demo document outside CEP.
 
 - **No bundler, no npm, no frameworks.** The extension is plain
   HTML/CSS/JS loaded from disk. Do not add a `package.json` to the runtime.
-- **JS baseline is Chromium 76 / ES2017** (CEP 10, the oldest supported
+- **JS baseline is Chromium 74 / ES2017** (CEP 10, the oldest supported
   host). No optional chaining (`?.`), no nullish coalescing (`??`).
 - **Do not modify `js/CSInterface.js`.** It is Adobe's file, vendored
   unmodified (see NOTICE).
@@ -45,7 +45,7 @@ sandbox, distribution), add an ADR under `docs/adr/` following the existing
 numbering and format (Context / Decision / Rationale / Consequences), and
 link it from the affected docs. Cosmetic and bug-fix PRs do not need an ADR.
 
-## Tests
+## Testing
 
 Final verification is manual, inside Premiere. Before opening a PR, walk
 [docs/TESTING.md](docs/TESTING.md) — at minimum §0–§3 (install, URL

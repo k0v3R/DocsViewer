@@ -22,7 +22,7 @@
      existing `disable-nodejs`. The parent can style the same-origin reader
      document, while the remote content can never execute code. Scripts,
      event handlers and `javascript:` URLs are additionally stripped by a
-     sanitizer (defence in depth).
+     sanitizer (defense in depth).
   4. **Preserve formatting, override only the look.** The export's `<style>`
      blocks (its class rules for bold/italic/strikethrough/alignment) are kept;
      our stylesheet overrides `color`, `font-family`, the line spacing, the

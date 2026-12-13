@@ -10,9 +10,12 @@ browser, the **Chromium Embedded Framework (CEF)**. Premiere Pro ships:
 
 | PPRO | CEP | Chromium | Node.js |
 |---|---|---|---|
-| 14.4 (2020) | 10 | 76 | 12 |
-| 15.4 (2021) | 11 / 11.1 | 88 | 14 |
-| 22–25 | 12 | 99 | 17 |
+| 14.4 (2020) | 10 | 74 | 12.3 |
+| 15.4 (2021) | 11 / 11.1 | 88 | 15.9 |
+| 25 (2024+) | 12 | 99 | 17.7 |
+
+(Values from Adobe's CEP 12 HTML Extension Cookbook; Premiere versions
+between 15.4 and 25.0 are not listed there and ship a mix of CEP 11/12.)
 
 The extension is plain HTML/CSS/JS loaded from disk — no bundler, no npm, no
 third-party binaries. Since 0.1.1 the panel **uses Premiere's embedded Node
@@ -60,7 +63,7 @@ the remote page away from Node entirely).
 ### 2.2 `.debug`
 Maps the extension to a Chrome DevTools remote-debugging port
 (`PPRO → 8098`). Remote debugging takes effect when the host runs with debug
-mode enabled (`PlayerDebugMode`, see [INSTALL.md](INSTALL.md#debug-mode)); with
+mode enabled (`PlayerDebugMode`, see [INSTALL.md §6](INSTALL.md#6-debug-mode)); with
 it, opening `http://localhost:8098` in Chrome inspects the live panel — the
 primary way to diagnose embed/CSP/console issues (see
 [TESTING.md](TESTING.md)).
@@ -178,8 +181,9 @@ enterReader()
 
 - **Sandbox**: `allow-same-origin` without `allow-scripts` — the parent can
   style the reader document, but the exported content's scripts never run;
-  sanitizing `<script>`, `<link>`, `<meta>`, `on*` attributes and
-  `javascript:` URLs is defence in depth. Links are intercepted and open in
+  sanitizing `<script>`, `<noscript>`, `<iframe>`, `<link>`, `<meta>`,
+  `on*` attributes and
+  `javascript:` URLs is defense in depth. Links are intercepted and open in
   the default browser.
 - **Formatting**: the export's class CSS is kept (bold/italic/strikethrough
   are class rules); `READER_CSS` overrides only `color`, `font-family`, the
@@ -257,11 +261,11 @@ requires a certificate (self-signed is fine for personal use).
 
 ## 8. Compatibility notes
 
-- JS is written for **Chromium 76** (CEP 10, the oldest supported host): ES2017
+- JS is written for **Chromium 74** (CEP 10, the oldest supported host): ES2017
   syntax, no optional chaining (`?.`), no nullish coalescing (`??`), no
   `Array.flat*` reliance.
 - The manifest is deliberately conservative (version 5.0 / runtime 6.0) so the
   same build loads across PPRO 14.4 → 25.x.
-- CEF 9/10 ignore the newer CEFCommandLine parameters harmlessly; CEP 11.1+
+- CEP 9/10 ignore the newer CEFCommandLine parameters harmlessly; CEP 11.1+
   requires them for best iframe behavior.
 - `disable-nodejs` on the viewer iframe is honored since CEP 10 (cookbook).

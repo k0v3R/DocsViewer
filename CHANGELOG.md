@@ -53,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The *No documents yet.* placeholder (the hint block is the empty state
   now)
 
-## [0.3.1] — 2026-12-04
+## [0.3.1] - 2026-12-04
 
 First post-release patch: hardening from a full-project audit, an honest
 error state for documents that are not shared publicly, and the
@@ -73,7 +73,7 @@ address-input ×.
 - Exports **larger than 4 MB** now fail with a notice and fall back to the
   Google preview, as SPEC §4 always said, instead of rendering a truncated page
 - The reader sanitizer works on the parsed DOM (DOMParser) — ordinary text
-  that merely looks like markup (` one=1`, `JavaScript: …`) is no longer
+  that merely looks like markup (`" one=1"`, `JavaScript: …`) is no longer
   stripped from documents
 - Start page: no more spurious divider when **all** documents are pinned
 - Titles: hex entities (`&#x…;`) decode; emoji and astral characters survive
@@ -109,7 +109,7 @@ address-input ×.
 - CI now checks the ES2017 baseline (`?.` / `??` absent) and the version
   strings in `index.html` (`?v=`), the README badge and SPEC
 
-## [0.3.0] — 2026-12-04
+## [0.3.0] - 2026-12-04
 
 Reading-view and start-page refinements on top of 0.2.0, plus the
 publication-ready repository set. This is the **first public release**.
@@ -119,7 +119,7 @@ publication-ready repository set. This is the **first public release**.
   1–3 in 0.25 steps, default **1.5**, applied to the whole text and
   persisted with the other appearance settings
 - Start-page row actions (**Feather** icons): **×** removes a document from
-  recents, **★** toggles the pin (filled in the accent colour when pinned);
+  recents, **★** toggles the pin (filled in the accent color when pinned);
   both fade in on row hover and the space is always reserved so names never
   shift
 - The reading view suppresses the browser context menu (Back/Forward/Print/
@@ -137,8 +137,8 @@ publication-ready repository set. This is the **first public release**.
   per-element scaling that preserved the document's size differences is gone
 - The pin icon is now a **star** (the pin itself is unchanged)
 - Start page: text cannot be selected and right-click does nothing; the hint
-  block is vertically centred in the leftover space and pushed below a long
-  list (never overlapped); the empty-list message is centred
+  block is vertically centered in the leftover space and pushed below a long
+  list (never overlapped); the empty-list message is centered
 - Versions: manifest bundle/extension, ZXP build script and docs are 0.3.0
 - LICENSE no longer claims `js/CSInterface.js` is MIT-relicensed: the Adobe
   file is included unmodified and remains under Adobe's own terms (NOTICE)
@@ -146,7 +146,7 @@ publication-ready repository set. This is the **first public release**.
   the theme swatches and the line-spacing controls use aligned equal columns
   and Sans/Serif split their row in half — no leftover space on the right
 
-## [0.2.0] — 2026-12-01
+## [0.2.0] - 2026-12-01
 
 Adds a **reading view** for Google Docs documents with our own stylesheet over
 the exported document ([ADR-0008](docs/adr/ADR-0008-reader-mode.md)) — the
@@ -186,9 +186,9 @@ original document is never modified.
 ### Security
 - Reader content runs with `sandbox="allow-same-origin"` (no scripts) and
   `disable-nodejs`; scripts, event handlers and `javascript:` URLs are stripped
-  as defence in depth — the remote document can never execute code in the panel
+  as defense in depth — the remote document can never execute code in the panel
 
-## [0.1.1] — 2026-12-01
+## [0.1.1] - 2026-12-01
 
 The panel becomes a focused, read-only Google Docs reader
 ([ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md), superseding
@@ -233,7 +233,7 @@ The panel becomes a focused, read-only Google Docs reader
   stored in the corrupted form are detected and re-fetched on the next
   document open
 
-## [0.1.0] — 2026-12-01
+## [0.1.0] - 2026-12-01
 
 First working version: a minimal web-viewer panel for Premiere Pro.
 

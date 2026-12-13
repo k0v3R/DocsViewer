@@ -8,7 +8,7 @@
   (cep_node) and are unavailable outside CEP; the dev-browser fallback is
   "Untitled document". Reading view re-renders the document's HTML export with
   the panel's own stylesheet in a sandboxed same-origin frame (ADR-0008).
-  JS baseline is Chromium 76 (CEP 10): no optional chaining, no nullish
+  JS baseline is Chromium 74 (CEP 10): no optional chaining, no nullish
   coalescing.
 */
 (function () {

@@ -1,6 +1,6 @@
 # ADR-0002: iframe embed model with Google Docs `/preview` transformation
 
-- **Status:** Accepted (2026-12-01) · Amended by [ADR-0006](ADR-0006-google-docs-only-and-readonly.md) — the query is no longer preserved wholesale (only `resourcekey` survives the `/preview` rewrite) and every non-Google-Docs host is rejected
+- **Status:** Accepted (2026-12-01) · Amended by [ADR-0006](ADR-0006-google-docs-only-and-readonly.md) — the query is no longer preserved wholesale (only `resourcekey` survives the `/preview` rewrite) and every non-Google-Docs host is rejected. Yandex Docs references in this ADR and in ADR-0001/0005 predate the Google-only scope — see ADR-0006.
 - **Context:** The document must render inside the panel *while our toolbar
   (address, zoom, recents) stays visible*, and the panel offers no login flows.
   Google Docs regular `/edit` URLs send `X-Frame-Options: SAMEORIGIN` and since

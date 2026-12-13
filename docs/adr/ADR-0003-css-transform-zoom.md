@@ -34,7 +34,7 @@
 - **Rationale:**
   - Only mechanism that works for cross-origin content: we style *our* DOM
     (the iframe element), never the framed page.
-  - `transform` (not CSS `zoom`) is predictable across Chromium 76–99 and keeps
+  - `transform` (not CSS `zoom`) is predictable across Chromium 74–99 and keeps
     a single rendering path.
 - **Discovery (why the naive version was replaced):** the first implementation
   counter-sized the box with `calc(100% / zoom)` in *both* directions. Visual

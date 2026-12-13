@@ -3,7 +3,7 @@
 Docs Viewer is a local CEP panel. It has no backend, no analytics, no
 telemetry and no account system.
 
-## What the panel sends over the network
+## Network activity
 
 For each opened document, the panel itself performs at most two
 **unauthenticated GET** requests via Premiere's embedded Node runtime
@@ -27,7 +27,7 @@ Redirects are followed only while they stay on `docs.google.com`. Google's
 sign-in redirect — the response to a document that is **not** link-shared —
 is never followed: the panel detects it and shows a notice instead.
 
-## What stays on the machine
+## Local state inventory
 
 All user state lives in the extension's CEP `localStorage` profile
 (per-user, on disk) and never leaves the machine:
@@ -39,11 +39,7 @@ All user state lives in the extension's CEP `localStorage` profile
 | `docsviewer.zoom` | last preview zoom factor |
 | `docsviewer.appearance` | reading-view settings `{reader, theme, fontSize, lineHeight, font}` |
 
-The list of documents is local to the machine. Removing the extension
-(`scripts\uninstall.ps1`) leaves that storage in place; panel state is not
-synced anywhere.
-
-## What is not collected
+## What is *not* collected
 
 - No personal data, no Adobe ID, no Google account
 - No document *contents* stored by the panel (the reading view is a
@@ -51,6 +47,13 @@ synced anywhere.
 - No IP addresses, fingerprints or identifiers beyond what Google already
   sees from a normal preview request
 - No third-party analytics or error-reporting SDKs
+
+## Removing state
+
+The list of documents is local to the machine. Removing the extension
+(`scripts\uninstall.ps1`) leaves that storage in place; panel state is not
+synced anywhere. Clear the extension's site data in the same profile, or
+simply leave it — a reinstall reuses it.
 
 ## ZXP packaging
 

@@ -22,11 +22,11 @@ jobs:
       - name: Panel JS keeps the ES2017 baseline (no ?. / ??)
         run: |
           if grep -nE '\?\.' com.docsviewer/js/main.js; then
-            echo "::error::optional chaining (?.) is not supported on Chromium 76"
+            echo "::error::optional chaining (?.) is not supported on Chromium 74"
             exit 1
           fi
           if grep -nE '\?\?' com.docsviewer/js/main.js; then
-            echo "::error::nullish coalescing (??) is not supported on Chromium 76"
+            echo "::error::nullish coalescing (??) is not supported on Chromium 74"
             exit 1
           fi
 

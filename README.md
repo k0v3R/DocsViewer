@@ -17,6 +17,7 @@ the editing UI — no window switching, no sign-in, no clutter.
 
 [Quick start](#quick-start) ·
 [Screenshots](#screenshots) ·
+[Usage](#usage) ·
 [How it works](#how-it-works) ·
 [Privacy](#privacy--security) ·
 [Documentation](#documentation) ·
@@ -110,8 +111,9 @@ document's original colors.
    percentage to reset to 100 %.
 5. Pin the documents you always need — they stay on the start page no matter
    how many others you open.
-6. The **tag button** on the start page's bottom bar shows the version and
-   links to the author's GitHub profile and the releases page.
+6. The **release button** on the start page's bottom bar shows the running
+   version; clicking it opens a popover with links to the author's GitHub
+   profile and the releases page.
 
 > Currently only Google Docs links are supported (all four doc types; other
 > document providers may be added in the future). Documents must be
@@ -156,7 +158,7 @@ GETs (no cookies, no credentials):
 Rendering the Google preview is a normal browser request to Google, as in any
 browser. The reading view runs remote content with scripts disabled, in a
 sandboxed same-origin frame, with `disable-nodejs`; scripts, event handlers
-and `javascript:` URLs are stripped as defence in depth.
+and `javascript:` URLs are stripped as defense in depth.
 
 ## Known limitations
 
@@ -186,6 +188,8 @@ and `javascript:` URLs are stripped as defence in depth.
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, conventions, ADR process |
 | [SECURITY.md](SECURITY.md) | Reporting a vulnerability; supported scope |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community standards |
+| [docs/RELEASING.md](docs/RELEASING.md) | Release checklist (for the maintainer) |
 
 ## Project structure
 
@@ -197,14 +201,15 @@ and `javascript:` URLs are stripped as defence in depth.
 │   ├── css/style.css      # host-matched theme, uniform surfaces
 │   └── js/                # CSInterface.js (Adobe API) + main.js (all logic)
 ├── scripts/               # install / uninstall / ZXP build (PowerShell)
-├── docs/                  # documentation set + screenshots
-└── .github/               # issue/PR templates, CI, social preview
+├── docs/                  # documentation set, ADRs, RELEASING.md + screenshots
+├── .github/               # issue/PR templates, CI, social preview
+└── LICENSE · NOTICE · CHANGELOG · CONTRIBUTING · SECURITY · CODE_OF_CONDUCT
 ```
 
 ## Contributing
 
 Pull requests are welcome. Please read
-[CONTRIBUTING.md](CONTRIBUTING.md) first — it covers the ES2017/Chromium-76
+[CONTRIBUTING.md](CONTRIBUTING.md) first — it covers the ES2017/Chromium-74
 baseline, the no-bundler rule, the ADR process for architectural changes and
 the manual test checklist. For security issues, see
 [SECURITY.md](SECURITY.md) — please do not open a public issue.

@@ -16,7 +16,7 @@
 ## Ground rules check
 
 - [ ] No bundler / npm / framework added
-- [ ] JS stays ES2017 (no `?.`, no `??`) — required for Chromium 76 / CEP 10
+- [ ] JS stays ES2017 (no `?.`, no `??`) — required for Chromium 74 / CEP 10
 - [ ] `js/CSInterface.js` untouched
 - [ ] Read-only prime rule intact (panel still never loads an editable URL)
 - [ ] Viewer iframe still has `disable-nodejs`; no mixed-context `require`
@@ -31,7 +31,8 @@
 - Premiere Pro version:
 - [ ] docs/TESTING.md §0–§3 (install, URL pipeline, titles, read-only)
 - [ ] Sections touched by this change: §__
-- [ ] Dev-browser check (http://localhost:8098 console clean)
+- [ ] Panel console clean via http://localhost:8098 (Premiere running) — or
+      dev-browser check (`index.html` opened directly)
 
 **Notes / screenshots**
 

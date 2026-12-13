@@ -1,7 +1,10 @@
 # ADR-0004: Distribution via debug install (primary) + ZXPSignCmd package (secondary)
 
 - **Status:** Accepted (2026-12-01); revised the same day — switched to the
-  EffectsFinder project's PowerShell build/install layout
+  EffectsFinder project's PowerShell build/install layout. **Amended in
+  0.3.1:** signing now runs in a `%TEMP%` staging copy that excludes
+  `.debug`, so the ZXP no longer contains the remote-debug port mapping —
+  see the amendment in the Rationale.
 - **Context:** The panel is a personal tool, but must be installable both on
   the author's machine (fast iteration) and on other machines without enabling
   debug mode there. CEP offers two mechanisms: unsigned extensions loaded with
@@ -20,8 +23,9 @@
   The extension folder itself is named **`com.docsviewer`** — after the
   extension ID, the CEP naming convention EffectsFinder follows
   (`com.effectsfinder`) — and the same name is used for the installed copy.
-  The `.debug` file (remote-debug port mapping, PPRO → 8098) ships with both —
-  it is inert unless debug mode is on.
+  The `.debug` file (remote-debug port mapping, PPRO → 8098) ships with the
+  debug-install path — it is inert unless debug mode is on, and since 0.3.1
+  it is excluded from the ZXP.
 - **Rationale:**
   - `PlayerDebugMode` under HKCU needs no admin rights and no certificate, and
     the CEP 11/12 cookbook documents it as the standard way to load personal
@@ -29,10 +33,11 @@
   - A self-signed `.zxp` installs through the normal extension flow while
     keeping the repo free of secrets and binaries (the cert and ZXPSignCmd
     live in `%TEMP%`, never in git).
-  - Signing happens straight from `com.docsviewer/` (no staging tree):
-    ZXPSignCmd's signature-verification step (`-verify`) guards the result, and
-    the `mimetype`/`META-INF` files it writes into the input folder are
-    git-ignored and excluded from installs.
+  - Signing happens in a `%TEMP%` staging copy (since 0.3.1; originally it
+    signed straight from `com.docsviewer/`):
+    ZXPSignCmd's signature-verification step (`-verify`) guards the result;
+    the `mimetype`/`META-INF` files it writes land in the staging copy, never
+    in the repository, and `.debug` is left out of the package.
   - No `-tsa` timestamp: with ZXPSignCmd 4.1.103 the timestamp step aborts the
     whole signing, and a short-lived personal cert does not need one.
 - **Consequences:**

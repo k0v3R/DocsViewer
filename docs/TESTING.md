@@ -2,7 +2,8 @@
 
 The panel runs inside Premiere, so final verification is manual. This checklist
 covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
-§1–§3 are the core, §4–§6 are the conveniences.
+§0–§3 and §7 are the core (§7 covers R6, the default document mode),
+§4–§6 are the conveniences, §8–§9 the developer checks.
 
 ## 0. Install
 
@@ -10,14 +11,15 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       `%APPDATA%\Adobe\CEP\extensions\com.docsviewer\` (`CSXS\manifest.xml`,
       `index.html`, `js\`, `css\`, `.debug`)
 - [ ] After restarting Premiere Pro: **Window → Extensions → Docs Viewer**
-      opens the panel; the empty start page shows the **centred hint block**
+      opens the panel; the empty start page shows the **centered hint block**
       and the bottom bar with the **release tag** (no "No documents yet."
       text anywhere)
 - [ ] Visual: the start page does **not** cover the toolbars — the address row
       (input + Go) stays on top and the bottom bar shows **only the release
       tag**; with a document open the doc bar (icon + title + ×) replaces the
-      address row and the bottom bar (open-in-browser · reload · zoom · Aa ·
-      book) appears below the viewer with the tag hidden
+      address row and the bottom bar appears below the viewer with the tag
+      hidden — in the reading view: open-in-browser · reload · **Aa** · book;
+      in the Google preview: open-in-browser · reload · **zoom** · book
 
 ## 1. Google-Docs-only pipeline (R1, R2)
 
@@ -67,7 +69,7 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] Start page: text cannot be selected and **right-click does nothing**;
       the address input still has the normal paste menu
 - [ ] Start-page layout: an empty list shows the hint block **vertically
-      centred**; once a document is added the hint is **gone** (it returns
+      centered**; once a document is added the hint is **gone** (it returns
       after the last entry is removed with the row ×)
 - [ ] Notices (e.g. a rejected link) appear as a strip **directly above the
       bottom bar** and never push the document list down; they auto-hide
@@ -134,8 +136,8 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       numbered/bulleted lists, tables and images look as in the original
 - [ ] The **Aa** popover switches Light / Sepia / Dark and **Sans / Serif /
       Mono** live (no Panel preset; an older saved Panel value comes up as
-      Dark); **Light keeps the document's original text colors** (coloured
-      text stays coloured), Dark/Sepia recolor it
+      Dark); **Light keeps the document's original text colors** (colored
+      text stays colored), Dark/Sepia recolor it
 - [ ] **Mono** renders the text in a monospace family (Consolas); a store
       saved by an older version with Sans (`serif: false`) comes up as Sans
 - [ ] The **Aa** popover closes on **any click outside it** — on the panel
@@ -179,11 +181,11 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] In reading view: `view.getAttribute('sandbox') === 'allow-same-origin'`
       and `view.contentDocument` is readable; leaving the view removes the
       `sandbox` attribute (the Google preview needs its scripts)
-- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-0.3.1.zxp`, passes the
+- [ ] `scripts\build-zxp.ps1` produces `dist\DocsViewer-<version>.zxp`, passes the
       script's `-verify` check, and unpacks as a valid ZIP with the same files
 
 ## 9. Matrix note
 
 The panel targets PPRO 14.4–25.x (CEP 10–12). The critical behavioral
-difference is Chromium 76 vs 88/99 for iframe policies — if you have several
+difference is Chromium 74 vs 88/99 for iframe policies — if you have several
 PPRO versions available, repeat §1 and §3 on the oldest (2020) and the newest.

@@ -101,18 +101,20 @@ construction.
   opens the document. The start page is chrome: its text **cannot be
   selected** and **right-click does nothing**; the address input keeps its
   normal menu (paste) and the document area keeps normal
-  selection/context behaviour.
+  selection/context behavior.
 - The **hint block** (paste a link above · all Google Docs types work ·
   links must be shared as "anyone with the link") is the empty state:
   while the list has no entries it fills the remaining height,
-  **vertically centred**. It **disappears as soon as a first document is
+  **vertically centered**. It **disappears as soon as a first document is
   added** and returns when the last entry is removed — there is no
   separate empty-state placeholder.
 - The **bottom control bar is visible in both modes**. With a document
   open: **Open in browser** and reload at the left edge, the zoom group
   **anchored exactly at the panel's center line** (not centered between the
-  button clusters), and **Aa** with the **reading view** toggle at the
-  right. On the start page only the **release tag** remains (§3.9). There
+  button clusters; Google preview only), and **Aa** with the **reading
+  view** toggle at the right (reading view only) — the two are mutually
+  exclusive and swap with the mode. On the start page only the **release
+  tag** remains (§3.9). There
   is no back/forward — previews are single-page, and recall between
   documents is the start page's job.
 - **× / close** shows the start page: the frame goes to `about:blank` and
@@ -129,7 +131,7 @@ construction.
   always sort to the top of the list, separated from the rest by a divider
   line. Row actions appear **on hover only** (the space is always reserved so
   names never shift): a **×** removes the document from recents and a
-  **★** toggles the pin (filled in the accent colour when pinned). Both icons
+  **★** toggles the pin (filled in the accent color when pinned). Both icons
   change the state immediately and persist it.
 - The list is local to the machine and never leaves it.
 
@@ -144,7 +146,9 @@ construction.
 - Two chrome elements are **fixed dark**, independent of the theme: the
   address input (fill `#000000`, text `#d0d0d0`, outline `#303030`,
   `#4b4b4b` on hover, 2 px accent ring on focus) and all separators
-  (`--border: #0e0e0e`) — the designed 0.1.0 values.
+  (`--border: #0e0e0e`) — the separators' designed 0.1.0 value; the black
+  input fill dates from the final design pass
+  ([ADR-0007](adr/ADR-0007-uniform-surface-palette.md)).
 
 ### 3.8 Reading view (documents only)
 
@@ -243,7 +247,7 @@ construction.
 |---|---|
 | Host | Premiere Pro (PPRO) `[14.4, 99.9]` (CEP 10–12) |
 | Manifest | CSXS version 5.0, `RequiredRuntime` CSXS 6.0 |
-| Engine | CEP's CEF: Chromium 76 (CEP 10) … Chromium 99 (CEP 12) + embedded Node 12–17 (`--enable-nodejs`) |
+| Engine | CEP's CEF: Chromium 74 (CEP 10) … Chromium 99 (CEP 12) + embedded Node 12–17 (`--enable-nodejs`) |
 | JS baseline | ES2017 — no optional chaining / nullish coalescing (Chromium < 80) |
 | OS | Windows 10/11 (PowerShell install/build scripts) |
 

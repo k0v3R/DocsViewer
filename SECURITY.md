@@ -1,4 +1,4 @@
-# Security Policy
+# Security Policy — Docs Viewer
 
 ## Reporting a vulnerability
 
@@ -36,7 +36,7 @@ issues that matter here include, among others:
   `cep_node` / `require` (`disable-nodejs`, separate Node context).
 - **Reader sandbox escape** — script execution from the exported document
   (the frame is `sandbox="allow-same-origin"` *without* `allow-scripts`;
-  the sanitizer is defence in depth, not the guarantee).
+  the sanitizer is defense in depth, not the guarantee).
 - **XSS in panel chrome** — document titles, notices or appearance state
   reaching the panel DOM unescaped.
 - **Local state injection** — a hand-edited `docsviewer.docs` store causing
@@ -63,8 +63,9 @@ The load path is deliberately narrow:
    `cep_node` (`httpsGetText`): byte cap, timeout, redirect cap
    (docs.google.com targets only), no cookies.
 4. The reader renders into `srcdoc` with `sandbox="allow-same-origin"`,
-   `disable-nodejs`, and a sanitizer that drops `<script>`, `<link>`,
-   `<meta>`, `on*` handlers, `javascript:` URLs and Google comments.
+   `disable-nodejs`, and a sanitizer that drops `<script>`, `<noscript>`,
+   `<iframe>`, `<link>`, `<meta>`, `on*` handlers, `javascript:` URLs and
+   Google comments.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 [ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md) /
