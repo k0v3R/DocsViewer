@@ -25,7 +25,7 @@
 
   /* Footer tag button tooltip: keep in sync with the manifest bundle
      version — CI (ci.yml, "Versions are consistent") enforces it. */
-  var CURRENT_VERSION = '0.3.1';
+  var CURRENT_VERSION = '0.3.2';
   var AUTHOR_URL = 'https://github.com/k0v3R';
   var RELEASES_URL = 'https://github.com/k0v3R/DocsViewer/releases';
 

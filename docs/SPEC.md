@@ -1,6 +1,6 @@
 # Functional Specification — Docs Viewer
 
-Version: 0.3.1 · Status: implemented · Panel ID: `com.docsviewer.panel`
+Version: 0.3.2 · Status: implemented · Panel ID: `com.docsviewer.panel`
 
 ## 1. Purpose
 
