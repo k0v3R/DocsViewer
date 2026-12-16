@@ -61,5 +61,4 @@ simply leave it — a reinstall reuses it.
 (`%TEMP%\dv-signing.p12`). The default certificate password is a build
 convenience documented in `docs/INSTALL.md` and is not a secret in the
 security sense — it protects a personal self-signed cert, not user data.
-Override it with `-CertPassword` if you prefer. The certificate and
-ZXPSignCmd are not committed to this repository.
+The certificate and ZXPSignCmd are not committed to this repository.

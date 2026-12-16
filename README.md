@@ -7,7 +7,7 @@
 Paste a public Google Docs link and read scripts, briefs or notes right inside
 the editing UI — no window switching, no sign-in, no clutter.
 
-[![Version](https://img.shields.io/badge/version-0.3.2-2d8ceb?style=flat-square)](https://github.com/k0v3R/DocsViewer/releases)
+[![Version](https://img.shields.io/badge/version-0.3.3-2d8ceb?style=flat-square)](https://github.com/k0v3R/DocsViewer/releases)
 [![CI](https://github.com/k0v3R/DocsViewer/actions/workflows/ci.yml/badge.svg)](https://github.com/k0v3R/DocsViewer/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-2d8ceb?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4?style=flat-square)](docs/INSTALL.md)

@@ -47,9 +47,16 @@ version.
 - [ ] Commit the release (`docs/`, `CHANGELOG.md`, version spots,
       screenshots if intended), e.g. `chore: release X.Y.Z`.
 - [ ] Tag: `git tag vX.Y.Z && git push origin main --tags`.
-- [ ] GitHub Release: `gh release create vX.Y.Z dist\DocsViewer-X.Y.Z.zxp
-      --title "X.Y.Z" --notes-file <notes>` with the notes taken from the
-      matching CHANGELOG section.
+- [ ] GitHub Release — `gh` is not installed on the maintainer's machine, so
+      the proven flow is the REST API with a token from the git credential
+      helper (this is how 0.3.1/0.3.2 were published):
+      `token=$(printf 'protocol=https\nhost=github.com\n' | git credential fill | sed -n 's/^password=//p')`
+      then `POST /repos/k0v3R/DocsViewer/releases` (JSON body:
+      `{"tag_name":"vX.Y.Z","name":"X.Y.Z","body":"<CHANGELOG section>"}`),
+      and upload the ZXP to the returned `upload_url`
+      (`POST …?name=DocsViewer-X.Y.Z.zxp`, `Content-Type: application/zip`).
+      If `gh` ever gets installed, `gh release create vX.Y.Z dist\DocsViewer-X.Y.Z.zxp --notes-file <notes>`
+      is the equivalent shortcut.
 - [ ] Optional: attach a SHA-256 checksum file next to the `.zxp`.
 
 ## 5. One-time repository settings

@@ -37,6 +37,8 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       → same rejection
 - [ ] A link with `resourcekey` loads correctly (the param survives); `usp`/junk
       params are dropped from the canonical URL
+- [ ] A **published-doc link** (`…/document/d/e/<token>/pub`) → the same
+      rejection notice as a non-Google link (never a broken preview)
 - [ ] The **×** at the right edge of the address input appears when the input
       has text, clears it and keeps the focus; it stays hidden while empty
 
@@ -92,6 +94,9 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
       by the cap again
 - [ ] Pins survive panel reopen and Premiere restart
 - [ ] Clicking a row opens that document
+- [ ] Keyboard: **Tab** reaches the rows; **Enter** / **Space** on a focused
+      row opens it; **Enter** on the row's **×**/★ buttons still does only
+      their own action (no double-fire)
 
 ## 5. Resume (N1)
 
@@ -141,7 +146,10 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 - [ ] **Mono** renders the text in a monospace family (Consolas); a store
       saved by an older version with Sans (`serif: false`) comes up as Sans
 - [ ] The **Aa** popover closes on **any click outside it** — on the panel
-      chrome **and inside the document area** — and on Escape
+      chrome **and inside the document area** — and on Escape; opening it
+      moves the focus into the popover, **Tab** cycles inside it, and
+      Escape / an outside click return the focus to the **Aa** button
+      (DevTools: `#btn-appearance` gets `aria-expanded="true"` while open)
 - [ ] The **Aa** popover is compact and its rows fill its width evenly — no
       empty strip on the right (theme swatches, the font trio and the
       font-size / line-spacing steppers share the same three columns)
@@ -174,10 +182,13 @@ covers every acceptance item from [SPEC.md](SPEC.md). Check off in order;
 
 - [ ] With PPRO running and the panel open, open `http://localhost:8098` in
       desktop Chrome → the panel appears in the inspect list → **no console
-      errors** on load, on navigation, on zoom, on entering/leaving the reading view
+      errors** on load, on navigation, on zoom, on entering/leaving the reading view — in particular **no CSP violation reports** (the panel sets a
+      `default-src 'none'` CSP in `index.html`)
 - [ ] In DevTools console: `window.cep_node` exists; the viewer iframe does NOT
       expose Node (`document.getElementById('view').contentWindow.cep_node` is
       inaccessible/undefined — `disable-nodejs` works)
+- [ ] Notice semantics: a **rejected link** shows `#notice[role="alert"]`,
+      the *Loading reader view…* strip shows `#notice[role="status"]`
 - [ ] In reading view: `view.getAttribute('sandbox') === 'allow-same-origin'`
       and `view.contentDocument` is readable; leaving the view removes the
       `sandbox` attribute (the Google preview needs its scripts)

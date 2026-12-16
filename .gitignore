@@ -27,3 +27,10 @@ com.docsviewer/mimetype
 node_modules/
 package.json
 package-lock.json
+
+# --- Key material (certs live in %TEMP%, never here - belt and braces) ---
+*.p12
+*.pfx
+*.pem
+*.key
+.env*

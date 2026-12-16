@@ -1,6 +1,6 @@
 # Functional Specification — Docs Viewer
 
-Version: 0.3.2 · Status: implemented · Panel ID: `com.docsviewer.panel`
+Version: 0.3.3 · Status: implemented · Panel ID: `com.docsviewer.panel`
 
 ## 1. Purpose
 
@@ -46,7 +46,8 @@ added in the future), read-only, no site sign-in.
 > bar** — they never reflow or shift the toolbars or the document list —
 > and **auto-hide after 3 seconds**. The only exception is *Loading
 > reader view…*, which stays until the reading view is ready or falls
-> back to the preview.
+> back to the preview. Errors announce as `role="alert"`, informational
+> notices as `role="status"` (screen-reader semantics).
 
 ### 3.1 URL input
 - Input is trimmed; a value without a scheme is prefixed with `https://`.
@@ -54,7 +55,9 @@ added in the future), read-only, no site sign-in.
   the input and refocuses it.
 - Only links to `docs.google.com` containing `/document|spreadsheets|presentation|drawings/d/<id>`
   are accepted. Anything else (other hosts, other Google services, non-http(s)
-  schemes) is rejected with the notice *Only Google Docs links
+  schemes, published-doc links of the shape `/document/d/e/<token>/pub` —
+  their read-only `/preview` form does not exist) is rejected with the notice
+  *Only Google Docs links
   (docs.google.com/…/d/…) can be opened here.*
 - Enter key and **Go** button both submit. The input lives on the start page only.
 
@@ -134,6 +137,9 @@ construction.
   **★** toggles the pin (filled in the accent color when pinned). Both icons
   change the state immediately and persist it.
 - The list is local to the machine and never leaves it.
+- Rows are **keyboard-reachable**: the focused row opens with
+  **Enter/Space** (the row's own ×/★ buttons keep their native keys and
+  never double-fire).
 
 ### 3.7 Theming
 - The panel follows the host appearance: on load (and live, on
@@ -203,7 +209,10 @@ construction.
   panels the popover scrolls instead of spilling off the top.
   The popover closes on **any click outside it** — on the panel chrome, in the
   document area (the reader frame reports clicks back to the panel) — and on
-  Escape.
+  Escape. Opening it moves the focus into the popover (**Tab** cycles inside,
+  Escape or an outside click returns the focus to the trigger button); the
+  **Aa** and release buttons carry `aria-expanded`, the theme/font/book
+  toggles carry `aria-pressed`.
   An older saved **Panel** preset value migrates to Dark.
 - The reading view always shows at 100 % zoom; leaving it restores the
   preview zoom.
@@ -231,7 +240,7 @@ construction.
 | Situation | Behavior |
 |---|---|
 | Non-Google link pasted | Inline notice *Only Google Docs links…*, nothing loads |
-| Google Docs link of an unknown shape (folders, forms, short links) | Same rejection notice |
+| Google Docs link of an unknown shape (folders, forms, short links, published `/d/e/…` URLs) | Same rejection notice |
 | Site refuses framing | CEF's refusal notice inside the viewer; **Open in browser** fallback |
 | Document not shared publicly | Google answers the private document with a sign-in interstitial (a 401/403, or a redirect the panel refuses to follow); the panel covers the viewer with an explanatory *This document is not shared publicly…* panel — the sign-in form is never rendered (login inside the panel is out of scope). **Reload** after fixing the sharing opens the document |
 | Title fetch fails / times out | The entry keeps showing `Untitled document`; a fresh open retries |

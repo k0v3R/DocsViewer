@@ -69,7 +69,11 @@ primary way to diagnose embed/CSP/console issues (see
 [TESTING.md](TESTING.md)).
 
 ### 2.3 `index.html` + `css/style.css`
-One screen, no framework. Toolbar row 1 has two modes; the start page replaces
+One screen, no framework. The page pins a CSP meta (`default-src 'none'`:
+scripts `'self'`, styles `'self' 'unsafe-inline'` — the srcdoc reader
+inherits the policy and is built from inline `<style>` blocks —, frames
+`about:` + `docs.google.com` only, no connections; see
+[SECURITY.md](../SECURITY.md)). Toolbar row 1 has two modes; the start page replaces
 the viewer:
 
 ```

@@ -88,18 +88,21 @@ powershell -ExecutionPolicy Bypass -File scripts\build-zxp.ps1
 
 The script:
 
-1. Downloads Adobe `ZXPSignCmd` (4.1.103, win64) to `%TEMP%` on the first run.
+1. Downloads Adobe `ZXPSignCmd` (4.1.103, win64) to `%TEMP%` on the first run
+   and **verifies its pinned SHA-256** before the binary is ever executed
+   (an already-cached copy is re-verified too).
 2. Creates a self-signed certificate once (`%TEMP%\dv-signing.p12`,
-   password `docsviewer-2026` by default — override with
-   `-CertPassword <pw>`).
-3. Signs a staging copy of `com.docsviewer/` (`.debug` excluded — the
-   remote-debug port mapping never ships) into `dist\DocsViewer-<version>.zxp`
-   and verifies the signature with `-verify`; a signing or verification
-   failure fails the build.
+   password `docsviewer-2026` by default).
+3. Signs a staging copy of `com.docsviewer/` — `.debug` excluded (the
+   remote-debug port mapping never ships), `LICENSE` and `NOTICE` included
+   (the license text travels with the package) — into
+   `dist\DocsViewer-<version>.zxp`, validates `-Version` against the
+   manifest, verifies the signature with `-verify`, and removes the
+   staging folder on every outcome; a signing or verification failure
+   fails the build.
 
 The default certificate password is a build convenience for a **personal
-self-signed** cert (it is in the public repository). Override it with
-`-CertPassword <pw>` if you do not want the default. A self-signed cert is
+self-signed** cert (it is in the public repository). A self-signed cert is
 not a user-data secret; it only signs the package.
 
 Note: since 0.3.1 signing happens in a `%TEMP%` staging copy, so the

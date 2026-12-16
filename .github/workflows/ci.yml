@@ -10,9 +10,9 @@ jobs:
     name: Static checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
@@ -83,8 +83,12 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import hashlib
           text = Path("com.docsviewer/js/CSInterface.js").read_text(encoding="utf-8", errors="replace")
           assert "ADOBE SYSTEMS INCORPORATED" in text, "Adobe header missing"
           assert "CSInterface - v12.0.0" in text, "unexpected CSInterface version"
-          print("CSInterface.js header intact")
+          digest = hashlib.sha256(Path("com.docsviewer/js/CSInterface.js").read_bytes()).hexdigest()
+          assert digest == "3c45400984772b88cdf4604b4763a29219f8071fdedb9a1fa19d997349003783", \
+              f"CSInterface.js content changed (sha256 {digest})"
+          print("CSInterface.js intact: header + sha256")
           PY

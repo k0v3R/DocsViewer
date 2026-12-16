@@ -64,8 +64,14 @@ The load path is deliberately narrow:
    (docs.google.com targets only), no cookies.
 4. The reader renders into `srcdoc` with `sandbox="allow-same-origin"`,
    `disable-nodejs`, and a sanitizer that drops `<script>`, `<noscript>`,
-   `<iframe>`, `<link>`, `<meta>`, `on*` handlers, `javascript:` URLs and
-   Google comments.
+   `<iframe>`, `<link>`, `<meta>`, `<base>`, `on*` handlers, `javascript:`
+   URLs and Google comments.
+5. `index.html` pins a **CSP** (`default-src 'none'`): scripts strictly
+   `'self'`, no connections, no forms, frames limited to `about:` (the
+   panel's own blank/srcdoc navigations) and `docs.google.com`; styles
+   keep `'unsafe-inline'` only because the srcdoc reader inherits the
+   policy and is built entirely from inline `<style>` blocks — the
+   sandbox without `allow-scripts` remains the actual script guarantee.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
 [ADR-0006](docs/adr/ADR-0006-google-docs-only-and-readonly.md) /

@@ -4,13 +4,66 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-[Unreleased]: https://github.com/k0v3R/DocsViewer/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/k0v3R/DocsViewer/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.3.3
 [0.3.2]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.3.2
 [0.3.1]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.3.1
 [0.3.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.3.0
 [0.2.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.2.0
 [0.1.1]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.1.1
 [0.1.0]: https://github.com/k0v3R/DocsViewer/releases/tag/v0.1.0
+
+## [0.3.3] - 2026-12-16
+
+Second post-release patch: build/packaging hardening from the 2026-12-16
+audit (ZXPSignCmd SHA-256 pin, LICENSE/NOTICE in the ZXP, a CSP), an
+accessibility pass mirroring the sibling Notes Maker set, and two
+correctness fixes in the URL gate and the export fetch.
+
+### Added
+- **CSP** in `index.html`, adapted to this panel: scripts strictly
+  `'self'`, no connections, no forms, `frame-src` limited to
+  `about:` (the panel's own `about:blank`/`srcdoc` frame navigations) and
+  `docs.google.com` (the preview); styles keep `'unsafe-inline'` because
+  the srcdoc reader inherits the policy and is built entirely from inline
+  `<style>` blocks (SECURITY.md, "Design notes")
+- **SHA-256 pin for ZXPSignCmd**: the build verifies the downloaded — and
+  the already-cached `%TEMP%` — binary against the pinned hash before it
+  is ever executed
+- **LICENSE and NOTICE now ship inside the ZXP** — the MIT text and the
+  third-party notices travel with the distributed package
+- **Accessibility** (mirrors the Notes Maker audit set): recent-document
+  rows are keyboard-focusable (**Enter/Space** open; the row's own buttons
+  keep their keys), notices announce as `role="status"` (info) /
+  `role="alert"` (errors), the **Aa**/**release** buttons carry
+  `aria-expanded`, the book/theme/font toggles carry `aria-pressed`,
+  opening a popover moves focus into it, closing (Escape / outside click)
+  returns focus to its trigger, **Tab** cycles inside, and
+  `:focus-visible` rings appear on newer hosts
+
+### Fixed
+- Published-doc links (`…/document/d/e/<token>/pub`) are **rejected with
+  the clear notice** instead of opening a broken `…/d/e/preview` — the
+  URL gate no longer accepts the literal id `e`
+- A synchronous throw inside `httpsGetText()` could report its error
+  twice (timer firing after the catch callback): the catch path now marks
+  the fetch finished and drops the timer/request first
+- The reader sanitizer also removes `<base>` (a base tag would re-anchor
+  every relative URL inside the reader)
+
+### Changed
+- `build-zxp.ps1` validates `-Version` against the manifest and always
+  removes its `%TEMP%` staging folder — including on failures
+- CI pins its Actions by commit SHA and verifies `CSInterface.js` by its
+  full-file SHA-256 (not just the Adobe header); `.gitignore` covers
+  `*.p12`/`*.pfx`/`*.pem`/`*.key`/`.env*`
+- The notice color follows the host theme: `--danger` darkens on light
+  Premiere skins so the text stays readable
+- The build docs no longer advertise a certificate-password override — the
+  build runs on its documented default, matching the sibling Effects Finder
+  project (`docs/PRIVACY.md`, `docs/INSTALL.md`)
+- RELEASING.md documents the actual release flow (GitHub REST API with a
+  token from `git credential fill` — `gh` is not installed here)
 
 ## [0.3.2] - 2026-12-16
 

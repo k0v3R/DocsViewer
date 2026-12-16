@@ -25,7 +25,7 @@
 
   /* Footer tag button tooltip: keep in sync with the manifest bundle
      version — CI (ci.yml, "Versions are consistent") enforces it. */
-  var CURRENT_VERSION = '0.3.2';
+  var CURRENT_VERSION = '0.3.3';
   var AUTHOR_URL = 'https://github.com/k0v3R';
   var RELEASES_URL = 'https://github.com/k0v3R/DocsViewer/releases';
 
@@ -62,8 +62,11 @@
 
   var GOOGLE_HOST = 'docs.google.com';
   // /<type>/d/<id> with any suffix (edit/view/preview/copy/none/mobilebasic...);
-  // the optional /u/<n>/ segment is the multi-account path Google hands out
-  var GOOGLE_DOC_RE = /^\/(document|spreadsheets|presentation|drawings)\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]+)(?:\/|$)/;
+  // the optional /u/<n>/ segment is the multi-account path Google hands out.
+  // The (?!e(?:\/|$)) lookahead rejects the published-doc shape
+  // /document/d/e/<token>/pub: its "id" is the literal e, and its /preview
+  // form is broken — those links must hit the rejection notice instead.
+  var GOOGLE_DOC_RE = /^\/(document|spreadsheets|presentation|drawings)\/(?:u\/\d+\/)?d\/(?!e(?:\/|$))([A-Za-z0-9_-]+)(?:\/|$)/;
   var TYPE_COLORS = {
     document: '#1A73E8',
     spreadsheets: '#0F9D58',
@@ -152,6 +155,8 @@
   function showNotice(message, sticky, info) {
     notice.textContent = message;
     notice.classList.toggle('notice-info', !!info);
+    // Errors announce assertively, info notices politely (SPEC §3.5).
+    notice.setAttribute('role', info ? 'status' : 'alert');
     notice.classList.remove('hidden');
     if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; }
     if (!sticky) {
@@ -669,7 +674,15 @@
         res.on('error', function () { stop(new Error('response error'), null); });
       });
       request.on('error', function () { stop(new Error('request error'), null); });
-    } catch (e) { cb(e, null); }
+    } catch (e) {
+      // A synchronous throw (e.g. from https.get itself) must end the fetch
+      // exactly once: mark finished, drop the timer and any half-built
+      // request, then report — the timer callback must never fire again.
+      finished = true;
+      if (timer) { clearTimeout(timer); }
+      try { if (request) { request.destroy(); } } catch (gone) { /* nothing */ }
+      cb(e, null);
+    }
   }
 
   /* Titles still showing the fallback OR a previously mis-decoded (mojibake)
@@ -824,7 +837,9 @@
   function sanitizeExport(html) {
     var parsed = new DOMParser().parseFromString(html, 'text/html');
 
-    var dead = parsed.querySelectorAll('script, noscript, iframe, link, meta');
+    // <base> would re-anchor every relative URL inside the reader; it goes
+    // together with the rest of the document-structure metadata.
+    var dead = parsed.querySelectorAll('script, noscript, iframe, link, meta, base');
     for (var i = 0; i < dead.length; i++) {
       if (dead[i].parentNode) { dead[i].parentNode.removeChild(dead[i]); }
     }
@@ -1111,20 +1126,60 @@
   function renderAppearanceUi() {
     var swatches = appearancePop.querySelectorAll('[data-theme]');
     for (var i = 0; i < swatches.length; i++) {
-      swatches[i].classList.toggle('active', swatches[i].getAttribute('data-theme') === appearance.theme);
+      var themeOn = swatches[i].getAttribute('data-theme') === appearance.theme;
+      swatches[i].classList.toggle('active', themeOn);
+      swatches[i].setAttribute('aria-pressed', themeOn ? 'true' : 'false');
     }
     var segs = appearancePop.querySelectorAll('[data-font]');
     for (var j = 0; j < segs.length; j++) {
-      segs[j].classList.toggle('active', segs[j].getAttribute('data-font') === appearance.font);
+      var fontOn = segs[j].getAttribute('data-font') === appearance.font;
+      segs[j].classList.toggle('active', fontOn);
+      segs[j].setAttribute('aria-pressed', fontOn ? 'true' : 'false');
     }
     btnFontLabel.textContent = appearance.fontSize + ' px';
     updateLineUi();
+  }
+
+  /* Popover focus management (SPEC §3.8): opening moves focus into the
+     popover (tabindex="-1" on the container, Tab cycles inside), and a close
+     from Escape or an outside click returns focus to the trigger button —
+     but only when focus had not already moved elsewhere (e.g. into the
+     reader document), so it never yanks focus from the user. */
+  function focusInPopover(pop) {
+    pop.setAttribute('tabindex', '-1');
+    pop.focus();
+  }
+
+  function restorePopoverFocus(pop, trigger) {
+    if (pop.contains(document.activeElement) &&
+        trigger && !trigger.classList.contains('hidden')) {
+      trigger.focus();
+    }
+  }
+
+  function cyclePopoverTab(pop) {
+    pop.addEventListener('keydown', function (event) {
+      if (event.key !== 'Tab') { return; }
+      var items = pop.querySelectorAll('button');
+      if (!items.length) { return; }
+      var first = items[0];
+      var last = items[items.length - 1];
+      var active = document.activeElement;
+      if (event.shiftKey && (active === first || active === pop)) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault(); first.focus();
+      }
+    });
   }
 
   function toggleAppearancePop(show) {
     var on = (typeof show === 'boolean') ? show : appearancePop.classList.contains('hidden');
     appearancePop.classList.toggle('hidden', !on);
     btnAppearance.classList.toggle('active', on);
+    btnAppearance.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on) { focusInPopover(appearancePop); }
+    else { restorePopoverFocus(appearancePop, btnAppearance); }
   }
 
   function updateReaderUi() {
@@ -1132,6 +1187,7 @@
     var inReader = readerActive && isDoc;
     btnReader.disabled = !isDoc;
     btnReader.classList.toggle('active', inReader);
+    btnReader.setAttribute('aria-pressed', inReader ? 'true' : 'false');
     var label = !isDoc
       ? 'Reading view is available for Google Docs documents only'
       : (inReader ? 'Exit reading view' : 'Reading view');
@@ -1165,6 +1221,7 @@
       var row = document.createElement('div');
       row.className = 'doc-row';
       row.setAttribute('role', 'listitem');
+      row.setAttribute('tabindex', '0');   // keyboard-reachable (SPEC §3.6)
       row.title = doc.title;
 
       var icon = document.createElement('span');
@@ -1211,6 +1268,15 @@
 
       row.addEventListener('click', function () {
         load(doc.url);
+      });
+      // Enter/Space activate the row itself; the row's own buttons handle
+      // their keys natively and must not double-fire (hence the target check).
+      row.addEventListener('keydown', function (event) {
+        if (event.target !== row) { return; }
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          load(doc.url);
+        }
       });
 
       docList.appendChild(row);
@@ -1259,7 +1325,9 @@
     var on = (typeof show === 'boolean') ? show : releasePop.classList.contains('hidden');
     releasePop.classList.toggle('hidden', !on);
     btnRelease.classList.toggle('active', on);
-    if (on) { toggleAppearancePop(false); }
+    btnRelease.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on) { toggleAppearancePop(false); focusInPopover(releasePop); }
+    else { restorePopoverFocus(releasePop, btnRelease); }
   }
 
   function openReleases() {
@@ -1327,6 +1395,9 @@
       root.setProperty('--overlay-strong', dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)');
       root.setProperty('--thumb', dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.25)');
       root.setProperty('--thumb-hover', dark ? 'rgba(255,255,255,0.32)' : 'rgba(0,0,0,0.40)');
+      // The notice color follows the skin too: on a light Premiere theme the
+      // fixed orange is too pale — the darker tone keeps the text readable.
+      root.setProperty('--danger', dark ? '#e5804b' : '#a34e0f');
     } catch (e) { /* defaults already dark */ }
   }
 
@@ -1412,6 +1483,8 @@
         btn.addEventListener('click', function () { setReaderFont(btn.getAttribute('data-font')); });
       })(fontBtns[j]);
     }
+    cyclePopoverTab(appearancePop);
+    cyclePopoverTab(releasePop);
     btnRelease.addEventListener('click', function (event) {
       event.stopPropagation();
       toggleReleasePop();
